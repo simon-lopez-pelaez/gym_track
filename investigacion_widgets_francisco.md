@@ -1,70 +1,29 @@
-Investigación de widgets de Flutter
-Programación Móvil
-	
-Estudiante	Francisco Alexander Peñuela Rodríguez
+Investigación de 3 widgets de Flutter
+Programación Móvil - Institución Universitaria de Envigado (IUE)
+Estudiante: Francisco Alexander Peñuela Rodríguez
+Fecha: 28 de noviembre de 2026
 
-Grupo	602
+Widgets: FilterChip, RefreshIndicator y Badge. Los ejemplos usan datos inventados de un mercado campesino y se pueden pegar en DartPad.
 
-Asignatura	Programación Móvil (IF2004)
-
-Programa	Ingeniería Informática
-
-Institución	Institución Universitaria de Envigado (IUE)
-
----
-Widgets investigados
-
-N.º	Widget	Para qué sirve	Dónde lo usaría
-1	FilterChip	Marcar o desmarcar opciones pequeñas para filtrar una lista	Filtro de categorías del catálogo
-
-2	RefreshIndicator	Actualizar una lista arrastrándola hacia abajo	Lista de precios del día
-
-3	Badge	Mostrar un número o un punto sobre otro widget	Contador del carrito en la barra superior
-
-Contenido
-FilterChip
-RefreshIndicator
-Badge
-Conclusión
-Nota sobre los ejemplos
-Los ejemplos usan datos inventados de un mercado campesino (productos, categorías y precios), el tipo de aplicación que se desarrolla en clase. Cada ejemplo es un archivo independiente que se pega en DartPad: no importa ni modifica el código del proyecto.
----
+======================================
 1. FilterChip
-Qué es y para qué sirve
-FilterChip es una pequeña etiqueta con forma de píldora que el usuario marca o desmarca con un toque. Marcada, cambia de color y muestra una palomita; desmarcada, queda como una etiqueta plana con borde. Funciona como un interruptor: cada chip representa un criterio (por ejemplo, una categoría) que está activo o no. Como se pueden marcar varios al mismo tiempo, sirven para combinar filtros.
-Resuelve el problema de filtrar una lista con muy pocos toques, sin abrir menús ni pantallas nuevas: todas las opciones están a la vista y el usuario ve al instante cuáles están activas.
-Cuándo usarlo y cuándo no
-Es buena opción para filtros de un catálogo (categorías, etiquetas, disponibilidad) cuando se puede elegir más de una opción a la vez. No conviene cuando solo puede haber una opción activa (ahí encajan mejor ChoiceChip o SegmentedButton), ni cuando hay decenas de opciones, porque no caben bien en pantalla y es mejor un buscador o una pantalla de filtros.
-Dos cosas importantes:
-El chip no recuerda si está marcado. El valor de `selected` debe venir de una variable de estado que se actualiza en `onSelected`.
-Si `onSelected` es `null`, el chip se ve deshabilitado y no responde al toque.
-Ejemplo mínimo
-```dart
-FilterChip(
-  label: const Text('Frutas'),
-  selected: marcado,
-  onSelected: (valor) {
-    setState(() {
-      marcado = valor;
-    });
-  },
-)
-```
-Explicación del ejemplo
-`label` es el texto que se ve dentro del chip.
-`selected` indica si está marcado en este momento; `marcado` es un `bool` declarado en un StatefulWidget.
-`onSelected` se ejecuta al tocar el chip y recibe el nuevo valor (`true` si quedó marcado, `false` si se desmarcó). Ahí se guarda el valor con `setState` para que el chip se redibuje.
-Propiedades importantes
-Propiedad	Qué hace	Ejemplo
-`label`	Widget con el texto del chip (obligatoria).	`label: Text('Frutas')`
-`selected`	Si está marcado o no.	`selected: marcado`
-`onSelected`	Se ejecuta al tocarlo y recibe un bool. Si es null, el chip queda deshabilitado.	`onSelected: (v) {...}`
-`avatar`	Widget pequeño al inicio, como un ícono.	`avatar: Icon(Icons.eco)`
-`selectedColor`	Color de fondo cuando está marcado.	`selectedColor: Colors.green[100]`
-`checkmarkColor`	Color de la palomita.	`checkmarkColor: Colors.green[900]`
-`showCheckmark`	Muestra u oculta la palomita.	`showCheckmark: false`
-Ejemplo personalizado
-Una pantalla de catálogo con tres filtros de categoría (Frutas, Verduras y Granos). Si no hay ningún filtro marcado se ven todos los productos; si se marcan uno o varios, la lista muestra solo los de esas categorías. Código completo para DartPad:
+======================================
+
+Qué es
+Una etiqueta pequeña con forma de píldora que el usuario marca o desmarca con un toque. Cuando está marcada cambia de color y muestra una palomita. Se pueden marcar varias a la vez, por eso se usa para filtrar listas.
+
+Cuándo usarlo
+Para filtros de un catálogo (categorías, etiquetas) donde se pueden combinar varias opciones. No sirve si solo se puede elegir una opción (ahí es mejor ChoiceChip o SegmentedButton) ni si hay muchísimas opciones.
+
+Propiedades principales
+- label: el texto del chip (obligatoria).
+- selected: si está marcado o no. Debe venir de una variable de estado, porque el chip no recuerda su valor.
+- onSelected: se ejecuta al tocarlo y recibe un bool. Si es null, el chip queda deshabilitado.
+- selectedColor: color de fondo cuando está marcado.
+- avatar: ícono o widget pequeño al inicio.
+- showCheckmark: muestra u oculta la palomita.
+
+Ejemplo: filtrar productos por categoría
 ```dart
 import 'package:flutter/material.dart';
 
@@ -144,64 +103,39 @@ class _PantallaFiltrosState extends State<PantallaFiltros> {
   }
 }
 ```
-Las categorías disponibles están en una lista y con `.map(...)` se crea un FilterChip por cada una. Las categorías marcadas se guardan en un `Set` llamado `_activas`, que no admite repetidos y permite agregar y quitar fácilmente. En cada `build` se calcula la lista `visibles`: si el conjunto está vacío se muestra todo, y si no, se filtra con `.where(...)`. El Wrap acomoda los chips en varias líneas si no caben en el ancho de la pantalla.
-Experimentos: qué pasa si lo rompo
-Si en `onSelected` quito el `setState`, el chip no cambia de color al tocarlo, porque el widget no guarda su estado por sí solo.
-Si pongo `onSelected: null`, los chips se ven deshabilitados (grises) y no responden.
-Si quito el `Expanded` que envuelve al ListView, la app lanza un error de altura sin límite, porque un ListView dentro de una Column no sabe cuánto espacio ocupar.
-Si cambio el `Wrap` por un `Row`, con pantallas angostas los chips se salen del borde en lugar de pasar a la línea siguiente.
-Dónde lo usaría en el proyecto del mercado campesino
-En la pantalla principal del catálogo, justo encima de la lista de productos. El comprador podría marcar «Frutas» y «Verduras» para ver solo esas categorías y quitar el filtro con otro toque, sin salir de la pantalla. Incluso se podría agregar un chip para «Solo disponibles» y combinarlo con los demás.
-Fuentes y ayudas usadas
-Documentación oficial: https://api.flutter.dev/flutter/material/FilterChip-class.html
-Catálogo de widgets: https://docs.flutter.dev/ui/widgets
-Probé los ejemplos en DartPad.
-Usé inteligencia artificial (Claude) como apoyo para organizar la investigación y revisar el código.
----
+
+Cómo funciona
+Se crea un FilterChip por cada categoría. Las categorías marcadas se guardan en un Set llamado _activas. En cada build se arma la lista visibles: si no hay filtros se muestra todo, y si hay, se filtra con where. Wrap acomoda los chips en varias líneas si no caben. Si se quita el setState de onSelected, el chip no cambia al tocarlo.
+
+Dónde lo usaría
+En la pantalla del catálogo, encima de la lista de productos, para que el comprador vea solo las categorías que le interesan.
+
+Documentación: https://api.flutter.dev/flutter/material/FilterChip-class.html
+
+======================================
 2. RefreshIndicator
-Qué es y para qué sirve
-RefreshIndicator es un widget que envuelve una lista (o cualquier contenido que se pueda desplazar) y le agrega el gesto de «jalar para actualizar». Cuando el usuario arrastra el contenido hacia abajo estando al inicio, aparece un círculo de progreso arriba; al soltarlo se ejecuta una función que normalmente vuelve a cargar los datos, y el círculo desaparece cuando esa función termina.
-Resuelve el problema de dar una forma natural y conocida de refrescar la información sin necesidad de un botón de «Actualizar» ocupando espacio en la pantalla.
-Cuándo usarlo y cuándo no
-Sirve en pantallas que muestran datos que pueden cambiar con el tiempo: listas de precios, pedidos, noticias, publicaciones. No tiene sentido en pantallas con contenido fijo, ni en pantallas que no se desplazan.
-Dos cosas que hay que tener claras:
-`onRefresh` debe devolver un `Future`. El indicador se queda girando hasta que ese Future termina; si la función no espera nada, el círculo desaparece al instante y parece que no hizo nada.
-El hijo debe ser desplazable (un ListView, por ejemplo). Si la lista es corta y no llena la pantalla, en Android y en escritorio no se puede arrastrar y el indicador nunca aparece, a menos que se agregue `physics: AlwaysScrollableScrollPhysics()` al ListView.
-Ejemplo mínimo
-```dart
-RefreshIndicator(
-  onRefresh: () async {
-    await Future.delayed(const Duration(seconds: 1));
-  },
-  child: ListView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    children: const [
-      ListTile(title: Text('Lulo')),
-      ListTile(title: Text('Fresa')),
-    ],
-  ),
-)
-```
-Explicación del ejemplo
-`onRefresh` es una función `async`; con `Future.delayed` se simula una espera de un segundo, como si se estuvieran pidiendo datos a un servidor.
-`child` es la lista que se puede arrastrar.
-`AlwaysScrollableScrollPhysics` obliga a que la lista siempre se pueda arrastrar, aunque tenga pocos elementos.
-Propiedades importantes
-Propiedad	Qué hace	Ejemplo
-`onRefresh`	Función que devuelve un Future; se ejecuta al soltar (obligatoria).	`onRefresh: _actualizar`
-`child`	Contenido desplazable que se envuelve (obligatoria).	`child: ListView(...)`
-`color`	Color del círculo de progreso.	`color: Colors.green`
-`backgroundColor`	Color del fondo del círculo.	`backgroundColor: Colors.white`
-`displacement`	Qué tan abajo se detiene el círculo mientras carga.	`displacement: 60`
-`strokeWidth`	Grosor de la línea del círculo.	`strokeWidth: 4`
-Ejemplo personalizado
-Una pantalla de «Precios del día» con una lista de productos. Al arrastrar hacia abajo se simula una consulta de dos segundos, los precios cambian un poco y arriba se muestra la hora de la última actualización. Código completo para DartPad:
+======================================
+
+Qué es
+Un widget que envuelve una lista y le agrega el gesto de "jalar para actualizar". Al arrastrar hacia abajo desde el inicio aparece un círculo de progreso y se ejecuta una función que normalmente recarga los datos.
+
+Cuándo usarlo
+En pantallas con datos que cambian: precios, pedidos, noticias. No tiene sentido en contenido fijo ni en pantallas que no se desplazan.
+
+Propiedades principales
+- onRefresh: función que devuelve un Future (obligatoria). El círculo gira hasta que el Future termina.
+- child: el contenido desplazable, por ejemplo un ListView (obligatoria).
+- color: color del círculo de progreso.
+- backgroundColor: fondo del círculo.
+- displacement: qué tan abajo se detiene el círculo mientras carga.
+
+Ejemplo: actualizar la lista de precios del día
 ```dart
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
-// Permite arrastrar con el mouse en DartPad (por defecto solo funciona con el dedo).
+// Solo para poder arrastrar con el mouse en DartPad.
 class _ConMouse extends MaterialScrollBehavior {
   @override
   Set<PointerDeviceKind> get dragDevices => {
@@ -285,54 +219,34 @@ class _PantallaPreciosState extends State<PantallaPrecios> {
   }
 }
 ```
-Los precios viven en un Map y `_actualizar` es el método que se le pasa a `onRefresh`. Primero espera dos segundos (la «consulta» simulada), y luego cambia cada precio con `updateAll` sumándole una variación aleatoria de entre -200 y +200 pesos. La revisión `if (!mounted) return;` evita llamar `setState` si el usuario salió de la pantalla mientras esperaba. La clase `_ConMouse` solo existe para poder probar el gesto con el mouse en DartPad; en un celular o emulador no hace falta.
-Experimentos: qué pasa si lo rompo
-Si quito el `await Future.delayed(...)` de `_actualizar`, el círculo desaparece casi de inmediato, porque el Future termina enseguida.
-Si quito `physics: AlwaysScrollableScrollPhysics()`, con esta lista corta el gesto deja de funcionar en Android y escritorio, porque la lista no tiene a dónde desplazarse.
-Si envuelvo en el RefreshIndicator un `Column` en lugar de un ListView, no pasa nada al arrastrar, porque el hijo no es desplazable.
-Si quito `if (!mounted) return;` todo parece funcionar igual, pero se pierde la protección contra el error de usar `setState` en un widget que ya no está en pantalla.
-Dónde lo usaría en el proyecto del mercado campesino
-En la pantalla de precios del día o en el catálogo de productos. Como los precios del campo cambian seguido, el comprador podría arrastrar la lista para traer los valores más recientes. Si más adelante los productos se consultan a una base de datos, el método que se pasa a `onRefresh` sería el lugar para volver a hacer esa consulta.
-Fuentes y ayudas usadas
-Documentación oficial: https://api.flutter.dev/flutter/material/RefreshIndicator-class.html
-Catálogo de widgets: https://docs.flutter.dev/ui/widgets
-Probé los ejemplos en DartPad.
-Usé inteligencia artificial (Claude) como apoyo para organizar la investigación y revisar el código.
----
+
+Cómo funciona
+_actualizar es el método que recibe onRefresh. Espera dos segundos para simular una consulta a un servidor y luego cambia los precios y la hora. El if (!mounted) return evita usar setState si el usuario ya salió de la pantalla. AlwaysScrollableScrollPhysics permite arrastrar aunque la lista sea corta; sin esa línea, en Android y escritorio el gesto no funciona con pocos elementos. Si onRefresh no espera nada, el círculo desaparece al instante. La clase _ConMouse solo sirve para probar con el mouse en DartPad.
+
+Dónde lo usaría
+En la pantalla de precios del día o en el catálogo, para que el comprador traiga los valores más recientes. Si los productos se consultan a una base de datos, ahí se volvería a hacer la consulta.
+
+Documentación: https://api.flutter.dev/flutter/material/RefreshIndicator-class.html
+
+======================================
 3. Badge
-Qué es y para qué sirve
-Badge es un widget que coloca una pequeña insignia sobre la esquina de otro widget. La insignia puede llevar un texto o un número (por ejemplo, la cantidad de productos del carrito) o mostrarse solo como un punto de color para indicar que hay algo nuevo. Se usa mucho sobre íconos de la barra superior o de la barra de navegación.
-Resuelve el problema de avisar al usuario de un estado o una cantidad sin ocupar espacio extra ni armar a mano un Stack con posiciones.
-Cuándo usarlo y cuándo no
-Es útil para contadores (carrito, notificaciones, mensajes sin leer) y para marcar elementos nuevos. No es adecuado para mostrar información larga, porque la insignia es pequeña y solo admite textos muy cortos, ni como único medio para comunicar algo importante.
-Detalles que conviene saber:
-Si no se le da `label`, muestra solo un punto sin texto.
-Con `isLabelVisible: false` la insignia se oculta; es la forma de esconderla cuando el contador está en cero.
-Es un widget de Material 3 que existe desde Flutter 3.7. Con versiones más viejas aparece el error de que `Badge` no está definido.
-No cuenta nada por sí solo: el número viene de una variable de estado.
-Ejemplo mínimo
-```dart
-Badge(
-  label: const Text('3'),
-  child: const Icon(Icons.shopping_cart),
-)
-```
-Explicación del ejemplo
-`child` es el widget sobre el que se coloca la insignia; aquí, un ícono de carrito.
-`label` es lo que se ve dentro de la insignia; aquí, el número 3.
-La posición (arriba a la derecha) y el color rojo vienen por defecto del tema; no hay que calcular nada.
-Propiedades importantes
-Propiedad	Qué hace	Ejemplo
-`child`	Widget sobre el que se coloca la insignia.	`child: Icon(Icons.mail)`
-`label`	Contenido de la insignia. Si no se da, se muestra un punto.	`label: Text('5')`
-`isLabelVisible`	Muestra u oculta la insignia.	`isLabelVisible: cantidad > 0`
-`backgroundColor`	Color de fondo de la insignia.	`backgroundColor: Colors.orange`
-`textColor`	Color del texto.	`textColor: Colors.white`
-`alignment`	Esquina donde se ubica respecto al hijo.	`alignment: AlignmentDirectional.topEnd`
-`offset`	Desplazamiento fino de la posición.	`offset: Offset(4, -4)`
-Además existe el constructor `Badge.count(count: 3, child: ...)`, que recibe directamente un número y arma el texto por ti.
-Ejemplo personalizado
-Una tienda con una lista de productos y un botón «+» al lado de cada uno. Arriba, en la barra, hay un carrito con una insignia que cuenta cuántos productos se han agregado y que desaparece cuando el carrito está vacío. Un botón de papelera lo vacía. Código completo para DartPad:
+======================================
+
+Qué es
+Una insignia pequeña que se coloca en la esquina de otro widget. Puede mostrar un número o texto corto, o solo un punto si no tiene label. Es típica sobre el ícono del carrito o de notificaciones.
+
+Cuándo usarlo
+Para contadores (carrito, mensajes sin leer) o para marcar algo nuevo. No sirve para información larga. Existe desde Flutter 3.7; en versiones más viejas da error.
+
+Propiedades principales
+- child: el widget sobre el que se coloca la insignia.
+- label: el contenido de la insignia. Si no se da, se muestra un punto.
+- isLabelVisible: muestra u oculta la insignia.
+- backgroundColor y textColor: colores de la insignia.
+- alignment y offset: ajustan su posición.
+- Badge.count(count: 3, child: ...): versión corta que recibe directamente un número.
+
+Ejemplo: contador del carrito
 ```dart
 import 'package:flutter/material.dart';
 
@@ -402,23 +316,19 @@ class _PantallaTiendaState extends State<PantallaTienda> {
   }
 }
 ```
-La variable `_cantidad` guarda cuántos productos hay en el carrito. Cada botón «+» la aumenta con `setState`, y el Badge la muestra en su `label`. Con `isLabelVisible: _cantidad > 0` la insignia solo aparece cuando hay al menos un producto. El botón de la papelera reinicia el contador a cero, y la insignia desaparece. El `Padding` de la derecha evita que el carrito quede pegado al borde de la pantalla.
-Experimentos: qué pasa si lo rompo
-Si quito `isLabelVisible`, la insignia se queda mostrando un 0 aunque el carrito esté vacío.
-Si quito el `label`, en lugar del número aparece solo un punto pequeño, útil para avisos sin cantidad.
-Si en el botón «+» quito el `setState`, el contador interno aumenta pero la insignia no cambia, porque la pantalla no se redibuja.
-Si cambio `Colors.orange[800]` por otro color, la insignia cambia de color; si no pongo ninguno, usa el color de error del tema (rojo).
-Dónde lo usaría en el proyecto del mercado campesino
-En el ícono del carrito de la barra superior de las pantallas principales, para que el comprador vea cuántos productos lleva sin entrar al carrito. También se podría usar un Badge sin número sobre el ícono de pedidos para avisar que hay una actualización del estado de un pedido.
-Fuentes y ayudas usadas
-Documentación oficial: https://api.flutter.dev/flutter/material/Badge-class.html
-Catálogo de widgets: https://docs.flutter.dev/ui/widgets
-Probé los ejemplos en DartPad.
-Usé inteligencia artificial (Claude) como apoyo para organizar la investigación y revisar el código.
----
+
+Cómo funciona
+_cantidad guarda cuántos productos hay en el carrito. Cada botón "+" la aumenta con setState y el Badge la muestra en su label. Con isLabelVisible: _cantidad > 0 la insignia solo aparece cuando hay productos; sin esa propiedad se vería un 0 con el carrito vacío. La papelera pone el contador en cero y la insignia desaparece. Si se quita el label, se muestra solo un punto.
+
+Dónde lo usaría
+Sobre el ícono del carrito en la barra superior, para que el comprador vea cuántos productos lleva sin abrir el carrito.
+
+Documentación: https://api.flutter.dev/flutter/material/Badge-class.html
+
+======================================
 Conclusión
-Widget	Para qué lo usaría	Lo más importante que aprendí
-FilterChip	Filtrar el catálogo por categorías	No recuerda si está marcado: `selected` viene de una variable de estado
-RefreshIndicator	Actualizar los precios del día arrastrando	`onRefresh` debe devolver un Future y el hijo debe poder desplazarse
-Badge	Mostrar la cantidad de productos del carrito	Se oculta con `isLabelVisible` y el número lo maneja una variable de estado
-Los tres widgets resuelven necesidades comunes de una app de compras (filtrar, actualizar y avisar) con muy poco código, y todos encajan en pantallas que necesita el proyecto del mercado campesino.
+======================================
+
+- FilterChip: sirve para filtrar el catálogo por categorías. El valor de selected debe venir de una variable de estado.
+- RefreshIndicator: sirve para actualizar los precios arrastrando. onRefresh debe devolver un Future y el hijo debe poder desplazarse.
+- Badge: sirve para mostrar el número de productos del carrito. Se oculta con isLabelVisible y el número lo maneja una variable de estado.
