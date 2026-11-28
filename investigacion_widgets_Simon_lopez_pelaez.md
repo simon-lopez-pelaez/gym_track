@@ -2,17 +2,26 @@ Investigación de widgets de Flutter
 Programación Móvil
 	
 Estudiante	Simón López Peláez
+
 Grupo	602
+
 Asignatura	Programación Móvil (IF2004)
+
 Programa	Ingeniería Informática
+
 Institución	Institución Universitaria de Envigado (IUE)
+
 Fecha	28 de noviembre de 2026
 ---
 Widgets investigados
+
 N.º	Widget	Para qué sirve	Dónde lo usaría
 1	ExpansionTile	Fila de lista que se despliega para mostrar el detalle	Lista de productos
+
 2	Dismissible	Quitar un elemento deslizándolo con el dedo	Carrito de compras
+
 3	SegmentedButton	Elegir una opción entre pocas, en una barra de botones	Unidad de venta de un producto
+
 Contenido
 ExpansionTile
 Dismissible
