@@ -1,7 +1,6 @@
 Investigación de 3 widgets de Flutter
 Programación Móvil - Institución Universitaria de Envigado (IUE)
 Estudiante: Francisco Alexander Peñuela Rodríguez
-Fecha: 28 de noviembre de 2026
 
 Widgets: FilterChip, RefreshIndicator y Badge. Los ejemplos usan datos inventados de un mercado campesino y se pueden pegar en DartPad.
 
