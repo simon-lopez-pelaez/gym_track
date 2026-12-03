@@ -1,41 +1,17 @@
-import 'grupo_muscular.dart';
-import 'lugar.dart';
+import 'package:gym_track/domain/entities/dia_semana.dart';
+import 'package:gym_track/domain/entities/grupo_muscular.dart';
+import 'package:gym_track/domain/entities/lugar.dart';
 
-/// Un día del plan semanal. [dia] sigue DateTime.weekday: 1 = lunes … 7 = domingo.
 class DiaPlan {
   const DiaPlan({
     required this.dia,
-    this.activo = false,
+    required this.entrena,
     this.grupo,
     this.lugar,
   });
 
-  static const List<String> nombresDias = [
-    'Lunes',
-    'Martes',
-    'Miércoles',
-    'Jueves',
-    'Viernes',
-    'Sábado',
-    'Domingo',
-  ];
-
-  final int dia;
-  final bool activo;
+  final DiaSemana dia;
+  final bool entrena;
   final GrupoMuscular? grupo;
   final Lugar? lugar;
-
-  String get nombre => nombresDias[dia - 1];
-
-  DiaPlan copyWith({bool? activo, GrupoMuscular? grupo, Lugar? lugar}) =>
-      DiaPlan(
-        dia: dia,
-        activo: activo ?? this.activo,
-        grupo: grupo ?? this.grupo,
-        lugar: lugar ?? this.lugar,
-      );
-
-  /// Los 7 días sin entrenamiento configurado.
-  static List<DiaPlan> semanaVacia() =>
-      List.generate(7, (i) => DiaPlan(dia: i + 1));
 }
