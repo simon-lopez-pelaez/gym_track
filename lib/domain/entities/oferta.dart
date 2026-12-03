@@ -1,28 +1,28 @@
-import 'package:gym_track/domain/entities/tipo_oferta.dart';
+import 'tipo_oferta.dart';
 
-// id vacío ('') significa "oferta nueva".
-// Precios en pesos COP; descuentos en porcentaje (0 a 100).
+/// Precios en pesos COP; descuentos en porcentaje (0 a 100).
 class Oferta {
   const Oferta({
     required this.id,
     required this.titulo,
-    required this.descripcion,
     required this.tipo,
     required this.precioNormal,
-    required this.descuentoGeneral,
-    required this.descuentoPremium,
-    required this.gratisPremium,
-    required this.etiqueta,
-    required this.vigencia,
-    required this.beneficios,
-    required this.activa,
+    this.descripcion = '',
+    this.descuentoGeneral = 0,
+    this.descuentoPremium = 0,
+    this.gratisPremium = false,
+    this.etiqueta = '',
+    this.vigencia = '',
+    this.beneficios = const [],
+    this.activa = true,
   });
 
+  /// Vacío mientras la oferta todavía no se ha guardado.
   final String id;
   final String titulo;
-  final String descripcion;
   final TipoOferta tipo;
   final int precioNormal;
+  final String descripcion;
   final int descuentoGeneral;
   final int descuentoPremium;
   final bool gratisPremium;
@@ -30,4 +30,19 @@ class Oferta {
   final String vigencia;
   final List<String> beneficios;
   final bool activa;
+
+  Oferta copyWith({String? id}) => Oferta(
+        id: id ?? this.id,
+        titulo: titulo,
+        tipo: tipo,
+        precioNormal: precioNormal,
+        descripcion: descripcion,
+        descuentoGeneral: descuentoGeneral,
+        descuentoPremium: descuentoPremium,
+        gratisPremium: gratisPremium,
+        etiqueta: etiqueta,
+        vigencia: vigencia,
+        beneficios: beneficios,
+        activa: activa,
+      );
 }
