@@ -1,7 +1,6 @@
-import 'package:gym_track/domain/entities/grupo_muscular.dart';
-import 'package:gym_track/domain/entities/lugar.dart';
+import 'grupo_muscular.dart';
+import 'lugar.dart';
 
-// id vacío ('') significa "ejercicio nuevo".
 class Ejercicio {
   const Ejercicio({
     required this.id,
@@ -10,10 +9,11 @@ class Ejercicio {
     required this.lugar,
     required this.series,
     required this.repeticiones,
-    required this.descripcion,
-    required this.consejos,
+    this.descripcion = '',
+    this.consejos = '',
   });
 
+  /// Vacío mientras el ejercicio todavía no se ha guardado.
   final String id;
   final String nombre;
   final GrupoMuscular grupo;
@@ -22,4 +22,17 @@ class Ejercicio {
   final int repeticiones;
   final String descripcion;
   final String consejos;
+
+  String get resumen => '$series series x $repeticiones repeticiones';
+
+  Ejercicio copyWith({String? id}) => Ejercicio(
+        id: id ?? this.id,
+        nombre: nombre,
+        grupo: grupo,
+        lugar: lugar,
+        series: series,
+        repeticiones: repeticiones,
+        descripcion: descripcion,
+        consejos: consejos,
+      );
 }
