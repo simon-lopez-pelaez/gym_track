@@ -36,4 +36,42 @@ class _EntrenadoresPantallaState extends State<EntrenadoresPantalla> {
     _viewModel.dispose();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Entrenadores')),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) {
+          switch (_viewModel.estado) {
+            case EstadoPantalla.cargando:
+              return const EstadoCargando();
+            case EstadoPantalla.error:
+              return EstadoError(onReintentar: _viewModel.reintentar);
+            case EstadoPantalla.vacio:
+              return const EstadoVacio(
+                mensaje: 'Aún no hay entrenadores disponibles',
+              );
+            case EstadoPantalla.datos:
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: _viewModel.entrenadores.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final entrenador = _viewModel.entrenadores[index];
+                  return Card(
+                    child: ListTile(
+                      title: Text(entrenador.nombre),
+                      subtitle: Text(entrenador.especialidad),
+                    ),
+                  );
+                },
+              );
+          }
+        },
+      ),
+    );
+  }
 }
