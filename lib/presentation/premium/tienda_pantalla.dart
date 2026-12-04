@@ -8,6 +8,11 @@ import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
 import 'view_models/tienda_view_model.dart';
 
+Color _dorado(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF5B301)
+        : const Color(0xFFB98200);
+
 class TiendaPantalla extends StatefulWidget {
   const TiendaPantalla({
     super.key,
@@ -96,20 +101,25 @@ class _Cabecera extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Card(
+            color: _dorado(context),
             child: ListTile(
-              leading: const Icon(Icons.workspace_premium),
+              leading: const Icon(Icons.workspace_premium, color: Colors.black),
               title: Text(
                 esPremium ? 'Eres Premium' : 'Hazte Premium',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               subtitle: Text(
                 esPremium
                     ? 'Disfruta tus precios exclusivos'
                     : 'Entrenador, dieta y descuentos',
+                style: const TextStyle(color: Colors.black87),
               ),
               trailing: esPremium
                   ? null
-                  : const Icon(Icons.chevron_right),
+                  : const Icon(Icons.chevron_right, color: Colors.black),
               onTap: esPremium
                   ? null
                   : () => Navigator.of(context).pushNamed('/hazte-premium'),
@@ -155,9 +165,41 @@ class _TarjetaOferta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final descuento =
+        TiendaViewModel.descuentoTexto(oferta, esPremium: esPremium);
+
     return Card(
       child: ListTile(
-        title: Text(oferta.titulo),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(Icons.local_offer, color: esquema.primary),
+        title: Text(
+          oferta.titulo,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (descuento.isNotEmpty)
+              Text(
+                TiendaViewModel.precioNormalTexto(oferta),
+                style: TextStyle(
+                  decoration: TextDecoration.lineThrough,
+                  color: esquema.onSurfaceVariant,
+                ),
+              ),
+            Text(
+              TiendaViewModel.precioFinalTexto(oferta, esPremium: esPremium),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: esquema.onSurface,
+              ),
+            ),
+          ],
+        ),
+        trailing:
+            descuento.isEmpty ? null : EtiquetaChip(descuento, destacado: true),
       ),
     );
   }
