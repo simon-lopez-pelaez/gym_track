@@ -5,24 +5,33 @@ import 'package:flutter/material.dart';
 
 import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/ejercicios_repository_impl.dart';
+import 'data/repositories/entrenadores_repository_impl.dart';
+import 'data/repositories/entrenamientos_repository_impl.dart';
 import 'data/repositories/plan_repository_impl.dart';
 import 'domain/entities/usuario.dart';
 import 'domain/use_cases/borrar_ejercicio.dart';
+import 'domain/use_cases/borrar_entrenador.dart';
 import 'domain/use_cases/cerrar_sesion.dart';
 import 'domain/use_cases/guardar_ejercicio.dart';
+import 'domain/use_cases/guardar_entrenador.dart';
 import 'domain/use_cases/guardar_plan.dart';
 import 'domain/use_cases/iniciar_sesion.dart';
 import 'domain/use_cases/observar_ejercicios.dart';
+import 'domain/use_cases/observar_entrenadores.dart';
+import 'domain/use_cases/observar_entrenamientos.dart';
 import 'domain/use_cases/observar_plan.dart';
 import 'domain/use_cases/observar_sesion.dart';
+import 'domain/use_cases/registrar_entrenamiento.dart';
 import 'domain/use_cases/registrar_usuario.dart';
 import 'firebase_options.dart';
 import 'presentation/admin/admin_ejercicios_pantalla.dart';
+import 'presentation/admin/admin_entrenadores_pantalla.dart';
 import 'presentation/admin/panel_admin_pantalla.dart';
 import 'presentation/auth/puerta_sesion.dart';
 import 'presentation/auth/view_models/login_view_model.dart';
 import 'presentation/auth/view_models/registro_view_model.dart';
 import 'presentation/auth/view_models/sesion_view_model.dart';
+import 'presentation/entrenadores/entrenadores_pantalla.dart';
 import 'presentation/entrenar/rutina_pantalla.dart';
 import 'presentation/inicio/inicio_pantalla.dart';
 import 'presentation/inicio/principal_pantalla.dart';
@@ -42,7 +51,9 @@ Future<void> main() async {
   // 2. Repositorios (reciben las herramientas)
   final authRepo = AuthRepositoryImpl(auth, db);
   final ejerciciosRepo = EjerciciosRepositoryImpl(db);
-    final planRepo = PlanRepositoryImpl(db, auth);
+  final planRepo = PlanRepositoryImpl(db, auth);
+  final entrenadoresRepo = EntrenadoresRepositoryImpl(db);
+  final entrenamientosRepo = EntrenamientosRepositoryImpl(db, auth);
 
   // 3. Casos de uso (reciben los repositorios)
   final observarEjercicios = ObservarEjercicios(ejerciciosRepo);
@@ -50,6 +61,11 @@ Future<void> main() async {
   final borrarEjercicio = BorrarEjercicio(ejerciciosRepo);
   final observarPlan = ObservarPlan(planRepo);
   final guardarPlan = GuardarPlan(planRepo);
+  final observarEntrenadores = ObservarEntrenadores(entrenadoresRepo);
+  final guardarEntrenador = GuardarEntrenador(entrenadoresRepo);
+  final borrarEntrenador = BorrarEntrenador(entrenadoresRepo);
+  final observarEntrenamientos = ObservarEntrenamientos(entrenamientosRepo);
+  final registrarEntrenamiento = RegistrarEntrenamiento(entrenamientosRepo);
 
   // 4. ViewModel de sesión
   final sesion = SesionViewModel(
@@ -63,10 +79,18 @@ Future<void> main() async {
   // 5. Pantallas
   Widget construirPrincipal(Usuario usuario) {
     return PrincipalPantalla(
-      inicio: InicioPantalla(usuario: usuario),
+      inicio: InicioPantalla(
+        usuario: usuario,
+        entrenadores: () => EntrenadoresPantalla(
+          observarEntrenadores: observarEntrenadores,
+          esPremium: usuario.premium,
+        ),
+      ),
       entrenar: RutinaPantalla(
         observarEjercicios: observarEjercicios,
         observarPlan: observarPlan,
+        observarEntrenamientos: observarEntrenamientos,
+        registrarEntrenamiento: registrarEntrenamiento,
       ),
       premium: const ProximamentePantalla(
         titulo: 'Premium',
@@ -83,6 +107,11 @@ Future<void> main() async {
                 guardarEjercicio: guardarEjercicio,
                 borrarEjercicio: borrarEjercicio,
               ),
+              entrenadores: () => AdminEntrenadoresPantalla(
+                observarEntrenadores: observarEntrenadores,
+                guardarEntrenador: guardarEntrenador,
+                borrarEntrenador: borrarEntrenador,
+              ),
             )
           : null,
     );
@@ -95,7 +124,7 @@ Future<void> main() async {
       theme: TemaGymTrack.claro,
       darkTheme: TemaGymTrack.oscuro,
       themeMode: ThemeMode.dark,
-      // La pantalla de rutina abre el plan con esta ruta.
+      // La pantalla de rutina y el menú abren el plan con esta ruta.
       routes: {
         '/plan': (_) => PlanPantalla(
               observarPlan: observarPlan,

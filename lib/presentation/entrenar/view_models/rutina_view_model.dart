@@ -4,10 +4,14 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/entities/dia_plan.dart';
 import '../../../domain/entities/ejercicio.dart';
+import '../../../domain/entities/entrenamiento.dart';
 import '../../../domain/entities/grupo_muscular.dart';
 import '../../../domain/entities/lugar.dart';
+import '../../../domain/failures/falla.dart';
 import '../../../domain/use_cases/observar_ejercicios.dart';
+import '../../../domain/use_cases/observar_entrenamientos.dart';
 import '../../../domain/use_cases/observar_plan.dart';
+import '../../../domain/use_cases/registrar_entrenamiento.dart';
 
 enum EstadoRutina {
   cargando,
@@ -29,28 +33,41 @@ class RutinaViewModel extends ChangeNotifier {
   RutinaViewModel({
     required ObservarEjercicios observarEjercicios,
     required ObservarPlan observarPlan,
+    ObservarEntrenamientos? observarEntrenamientos,
+    RegistrarEntrenamiento? registrarEntrenamiento,
     DateTime Function()? ahora,
   })  : _observarEjercicios = observarEjercicios,
         _observarPlan = observarPlan,
+        _observarEntrenamientos = observarEntrenamientos,
+        _registrarEntrenamiento = registrarEntrenamiento,
         _ahora = ahora ?? DateTime.now {
     _suscribir();
   }
 
   final ObservarEjercicios _observarEjercicios;
   final ObservarPlan _observarPlan;
+  final ObservarEntrenamientos? _observarEntrenamientos;
+  final RegistrarEntrenamiento? _registrarEntrenamiento;
   final DateTime Function() _ahora;
 
   StreamSubscription<List<DiaPlan>>? _subPlan;
   StreamSubscription<List<Ejercicio>>? _subEjercicios;
+  StreamSubscription<List<Entrenamiento>>? _subEntrenamientos;
 
   List<DiaPlan>? _plan;
   List<Ejercicio>? _todos;
+  List<Entrenamiento>? _entrenamientos;
 
   EstadoRutina _estado = EstadoRutina.cargando;
   int _diaActual = 1;
   GrupoMuscular? _grupo;
   Lugar? _lugar;
   List<Ejercicio> _delDia = const [];
+
+  bool guardando = false;
+
+  /// Mensaje de error de la última acción (por ejemplo, al guardar).
+  String? errorAccion;
 
   EstadoRutina get estado => _estado;
 
@@ -63,16 +80,76 @@ class RutinaViewModel extends ChangeNotifier {
   /// Ejercicios de hoy: ya filtrados por grupo y lugar del [DiaPlan] de hoy.
   List<Ejercicio> get ejercicios => _delDia;
 
+  /// Es true si hoy ya hay un entrenamiento registrado.
+  bool get completadaHoy {
+    final lista = _entrenamientos;
+    if (lista == null) return false;
+    final id = _idDeHoy();
+    for (final e in lista) {
+      if (e.id == id) return true;
+    }
+    return false;
+  }
+
+  /// La vista usa esto para habilitar o no el botón "Marcar como completada".
+  bool get puedeCompletar =>
+      _estado == EstadoRutina.conEjercicios &&
+      !completadaHoy &&
+      !guardando &&
+      _registrarEntrenamiento != null;
+
   void reintentar() {
     _suscribir();
     notifyListeners();
   }
 
+  /// Registra el entrenamiento de hoy. Devuelve true si se guardó.
+  Future<bool> marcarCompletada() async {
+    final registrar = _registrarEntrenamiento;
+    final grupo = _grupo;
+    final lugar = _lugar;
+    if (!puedeCompletar || registrar == null || grupo == null || lugar == null) {
+      return false;
+    }
+    guardando = true;
+    errorAccion = null;
+    notifyListeners();
+    var guardado = false;
+    try {
+      await registrar(
+        Entrenamiento(
+          id: _idDeHoy(),
+          grupo: grupo,
+          lugar: lugar,
+          totalEjercicios: _delDia.length,
+        ),
+      );
+      guardado = true;
+    } on Falla catch (e) {
+      errorAccion = e.codigo == 'permission-denied'
+          ? 'No tienes permiso para guardar el entrenamiento'
+          : 'No se pudo guardar el entrenamiento';
+    }
+    guardando = false;
+    notifyListeners();
+    return guardado;
+  }
+
+  /// Fecha de hoy en formato aaaa-mm-dd.
+  String _idDeHoy() {
+    final f = _ahora();
+    final mes = f.month.toString().padLeft(2, '0');
+    final dia = f.day.toString().padLeft(2, '0');
+    return '${f.year}-$mes-$dia';
+  }
+
   void _suscribir() {
     _subPlan?.cancel();
     _subEjercicios?.cancel();
+    _subEntrenamientos?.cancel();
     _plan = null;
     _todos = null;
+    _entrenamientos = null;
     _estado = EstadoRutina.cargando;
 
     _subPlan = _observarPlan().listen((plan) {
@@ -84,6 +161,11 @@ class RutinaViewModel extends ChangeNotifier {
       _todos = lista;
       _recalcular();
     }, onError: (Object e) => _alFallar(e));
+
+    _subEntrenamientos = _observarEntrenamientos?.call().listen((lista) {
+      _entrenamientos = lista;
+      notifyListeners();
+    }, onError: (Object e) => debugPrint('ERROR entrenamientos: $e'));
   }
 
   void _alFallar(Object e) {
@@ -127,6 +209,7 @@ class RutinaViewModel extends ChangeNotifier {
   void dispose() {
     _subPlan?.cancel();
     _subEjercicios?.cancel();
+    _subEntrenamientos?.cancel();
     super.dispose();
   }
 }
