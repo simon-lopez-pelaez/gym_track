@@ -1,9 +1,10 @@
-
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/oferta.dart';
+import '../../domain/entities/tipo_oferta.dart';
 import '../../domain/use_cases/observar_ofertas.dart';
 import '../core/estado_pantalla.dart';
+import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
 import 'view_models/tienda_view_model.dart';
 
@@ -69,7 +70,78 @@ class _TiendaPantallaState extends State<TiendaPantalla> {
       appBar: AppBar(title: const Text('Premium')),
       body: ListenableBuilder(
         listenable: _viewModel,
-        builder: (context, _) => _contenido(),
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Cabecera(viewModel: _viewModel),
+            Expanded(child: _contenido()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.viewModel});
+
+  final TiendaViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final esPremium = viewModel.esPremium;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.workspace_premium),
+              title: Text(
+                esPremium ? 'Eres Premium' : 'Hazte Premium',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                esPremium
+                    ? 'Disfruta tus precios exclusivos'
+                    : 'Entrenador, dieta y descuentos',
+              ),
+              trailing: esPremium
+                  ? null
+                  : const Icon(Icons.chevron_right),
+              onTap: esPremium
+                  ? null
+                  : () => Navigator.of(context).pushNamed('/hazte-premium'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pushNamed('/entrenadores'),
+            child: const Text('Ver entrenadores'),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChipSeleccion(
+                  texto: 'Todos',
+                  seleccionado: viewModel.filtro == null,
+                  onSeleccionar: () => viewModel.seleccionarFiltro(null),
+                ),
+                for (final tipo in TipoOferta.values) ...[
+                  const SizedBox(width: 8),
+                  ChipSeleccion(
+                    texto: tipo.etiqueta,
+                    seleccionado: viewModel.filtro == tipo,
+                    onSeleccionar: () => viewModel.seleccionarFiltro(tipo),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
