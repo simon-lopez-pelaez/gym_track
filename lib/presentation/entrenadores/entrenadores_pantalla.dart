@@ -3,8 +3,14 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/entrenador.dart';
 import '../../domain/use_cases/observar_entrenadores.dart';
 import '../core/estado_pantalla.dart';
+import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
 import 'view_models/entrenadores_view_model.dart';
+
+Color _dorado(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF5B301)
+        : const Color(0xFFB98200);
 
 class EntrenadoresPantalla extends StatefulWidget {
   const EntrenadoresPantalla({
@@ -63,6 +69,7 @@ class _EntrenadoresPantallaState extends State<EntrenadoresPantalla> {
                 itemBuilder: (context, index) {
                   return _TarjetaEntrenador(
                     entrenador: _viewModel.entrenadores[index],
+                    esPremium: _viewModel.esPremium,
                   );
                 },
               );
@@ -74,14 +81,38 @@ class _EntrenadoresPantallaState extends State<EntrenadoresPantalla> {
 }
 
 class _TarjetaEntrenador extends StatelessWidget {
-  const _TarjetaEntrenador({required this.entrenador});
+  const _TarjetaEntrenador({
+    required this.entrenador,
+    required this.esPremium,
+  });
 
   final Entrenador entrenador;
+  final bool esPremium;
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
+    final dorado = _dorado(context);
     final anios = entrenador.anios;
+    final servicios = <String>[
+      if (entrenador.incluyeRutina) 'Rutina personal',
+      if (entrenador.incluyeDieta) 'Dieta personal',
+    ];
+
+    Widget avatar = CircleAvatar(
+      backgroundColor: esquema.primary,
+      foregroundColor: esquema.onPrimary,
+      child: Text(
+        entrenador.nombre.isEmpty ? '?' : entrenador.nombre[0].toUpperCase(),
+      ),
+    );
+    if (!esPremium) {
+      avatar = Badge(
+        backgroundColor: dorado,
+        label: const Icon(Icons.lock, size: 10, color: Colors.black87),
+        child: avatar,
+      );
+    }
 
     return Card(
       child: ListTile(
@@ -89,13 +120,7 @@ class _TarjetaEntrenador extends StatelessWidget {
           horizontal: 16,
           vertical: 8,
         ),
-        leading: CircleAvatar(
-          backgroundColor: esquema.primary,
-          foregroundColor: esquema.onPrimary,
-          child: Text(
-            entrenador.nombre.isEmpty ? '?' : entrenador.nombre[0].toUpperCase(),
-          ),
-        ),
+        leading: avatar,
         title: Text(
           entrenador.nombre,
           style: Theme.of(context).textTheme.titleMedium,
@@ -108,6 +133,25 @@ class _TarjetaEntrenador extends StatelessWidget {
               '$anios ${anios == 1 ? 'año' : 'años'} de experiencia',
               style: TextStyle(fontSize: 12, color: esquema.onSurfaceVariant),
             ),
+            if (servicios.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [for (final s in servicios) EtiquetaChip(s)],
+              ),
+            ],
+            if (!esPremium) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Contacto Premium',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: dorado,
+                ),
+              ),
+            ],
           ],
         ),
       ),
