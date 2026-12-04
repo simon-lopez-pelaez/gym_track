@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/oferta.dart';
@@ -71,6 +70,110 @@ class DetalleOfertaPantalla extends StatelessWidget {
                 ),
               ),
           ],
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Precios', style: tema.textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  _FilaPrecio(
+                    'Precio normal',
+                    TiendaViewModel.precioNormalTexto(oferta),
+                    tachado: tieneDescuento,
+                  ),
+                  _FilaPrecio(
+                    'Con promoción',
+                    TiendaViewModel.precioPromocionTexto(oferta),
+                    destacado: !esPremium,
+                  ),
+                  _FilaPrecio(
+                    'Con Premium',
+                    TiendaViewModel.precioPremiumTexto(oferta),
+                    destacado: esPremium,
+                    color: _dorado(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Plan agregado')),
+            ),
+            child: const Text('Obtener'),
+          ),
+          if (!esPremium) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.workspace_premium, color: _dorado(context)),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Con Premium pagas menos',
+                          style: tema.textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed('/hazte-premium'),
+                        child: const Text('Hazte Premium'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaPrecio extends StatelessWidget {
+  const _FilaPrecio(
+    this.etiqueta,
+    this.valor, {
+    this.tachado = false,
+    this.destacado = false,
+    this.color,
+  });
+
+  final String etiqueta;
+  final String valor;
+  final bool tachado;
+  final bool destacado;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(etiqueta),
+          Text(
+            valor,
+            style: TextStyle(
+              fontWeight: destacado ? FontWeight.bold : FontWeight.normal,
+              decoration: tachado ? TextDecoration.lineThrough : null,
+              color: color,
+            ),
+          ),
         ],
       ),
     );
