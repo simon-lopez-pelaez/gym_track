@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/entities/entrenador.dart';
 import '../../domain/use_cases/observar_entrenadores.dart';
 import '../core/estado_pantalla.dart';
 import '../widgets/estados_remotos.dart';
@@ -60,17 +61,55 @@ class _EntrenadoresPantallaState extends State<EntrenadoresPantalla> {
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final entrenador = _viewModel.entrenadores[index];
-                  return Card(
-                    child: ListTile(
-                      title: Text(entrenador.nombre),
-                      subtitle: Text(entrenador.especialidad),
-                    ),
+                  return _TarjetaEntrenador(
+                    entrenador: _viewModel.entrenadores[index],
                   );
                 },
               );
           }
         },
+      ),
+    );
+  }
+}
+
+class _TarjetaEntrenador extends StatelessWidget {
+  const _TarjetaEntrenador({required this.entrenador});
+
+  final Entrenador entrenador;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final anios = entrenador.anios;
+
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 8,
+        ),
+        leading: CircleAvatar(
+          backgroundColor: esquema.primary,
+          foregroundColor: esquema.onPrimary,
+          child: Text(
+            entrenador.nombre.isEmpty ? '?' : entrenador.nombre[0].toUpperCase(),
+          ),
+        ),
+        title: Text(
+          entrenador.nombre,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(entrenador.especialidad),
+            Text(
+              '$anios ${anios == 1 ? 'año' : 'años'} de experiencia',
+              style: TextStyle(fontSize: 12, color: esquema.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }
