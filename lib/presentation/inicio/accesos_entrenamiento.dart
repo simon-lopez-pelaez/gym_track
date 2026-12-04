@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/repositories/ejercicios_repository_impl.dart';
@@ -38,7 +39,7 @@ class AccesosEntrenamiento extends StatefulWidget {
 
 class _AccesosEntrenamientoState extends State<AccesosEntrenamiento> {
   late final _ejercicios = EjerciciosRepositoryImpl(widget.db);
-  late final _plan = PlanRepositoryImpl(widget.db);
+  late final _plan = PlanRepositoryImpl(widget.db, FirebaseAuth.instance);
   late final _entrenadores = EntrenadoresRepositoryImpl(widget.db);
 
   void _abrir(Widget pantalla) {

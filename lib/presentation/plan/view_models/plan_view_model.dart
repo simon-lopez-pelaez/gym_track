@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/entities/dia_plan.dart';
 import '../../../domain/entities/grupo_muscular.dart';
 import '../../../domain/entities/lugar.dart';
+import '../../../domain/failures/falla.dart';
 import '../../../domain/use_cases/guardar_plan.dart';
 import '../../../domain/use_cases/observar_plan.dart';
 
@@ -49,7 +50,8 @@ class PlanViewModel extends ChangeNotifier {
       if (!_hayCambios) _dias = _normalizar(guardado);
       _estado = EstadoPlan.listo;
       notifyListeners();
-    }, onError: (Object _) {
+    }, onError: (Object e) {
+      debugPrint('ERROR plan: $e');
       _estado = EstadoPlan.error;
       notifyListeners();
     });
@@ -102,7 +104,8 @@ class PlanViewModel extends ChangeNotifier {
       await _guardarPlan(_dias);
       _hayCambios = false;
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ERROR guardar plan: ${e is Falla ? e.codigo : e}');
       return 'No se pudo guardar el plan';
     } finally {
       _guardando = false;

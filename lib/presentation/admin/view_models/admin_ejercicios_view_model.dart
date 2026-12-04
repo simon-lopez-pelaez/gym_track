@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/entities/ejercicio.dart';
 import '../../../domain/entities/grupo_muscular.dart';
 import '../../../domain/entities/lugar.dart';
+import '../../../domain/failures/falla.dart';
 import '../../../domain/use_cases/borrar_ejercicio.dart';
 import '../../../domain/use_cases/guardar_ejercicio.dart';
 import '../../../domain/use_cases/observar_ejercicios.dart';
@@ -45,7 +46,8 @@ class AdminEjerciciosViewModel extends ChangeNotifier {
       _ejercicios = lista;
       _estado = lista.isEmpty ? EstadoPantalla.vacio : EstadoPantalla.datos;
       notifyListeners();
-    }, onError: (Object _) {
+    }, onError: (Object e) {
+      debugPrint('ERROR ejercicios: $e');
       _estado = EstadoPantalla.error;
       notifyListeners();
     });
@@ -107,7 +109,8 @@ class AdminEjerciciosViewModel extends ChangeNotifier {
         consejos: consejos.trim(),
       ));
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ERROR guardar ejercicio: ${e is Falla ? e.codigo : e}');
       return 'No se pudo guardar el ejercicio';
     }
   }
@@ -117,7 +120,8 @@ class AdminEjerciciosViewModel extends ChangeNotifier {
     try {
       await _borrarEjercicio(id);
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ERROR borrar ejercicio: ${e is Falla ? e.codigo : e}');
       return 'No se pudo eliminar el ejercicio';
     }
   }
