@@ -4,32 +4,27 @@ import 'package:flutter/services.dart';
 import '../../domain/entities/entrenador.dart';
 import '../widgets/chips_gym_track.dart';
 
+/// Dorado premium de la especificación (oscuro y claro).
+Color _dorado(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF5B301)
+        : const Color(0xFFB98200);
+
 class DetalleEntrenadorPantalla extends StatelessWidget {
   const DetalleEntrenadorPantalla({
     super.key,
     required this.entrenador,
+    required this.esPremium,
   });
 
   final Entrenador entrenador;
-
-  Future<void> _copiar(BuildContext context) async {
-    await Clipboard.setData(
-      ClipboardData(text: entrenador.telefono),
-    );
-
-    if (!context.mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Número copiado')),
-    );
-  }
+  final bool esPremium;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final esquema = tema.colorScheme;
     final anios = entrenador.anios;
-
     final servicios = <String>[
       if (entrenador.incluyeRutina) 'Rutina personal',
       if (entrenador.incluyeDieta) 'Dieta personal',
@@ -64,16 +59,12 @@ class DetalleEntrenadorPantalla extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          entrenador.nombre,
-                          style: tema.textTheme.titleLarge,
-                        ),
+                        Text(entrenador.nombre, style: tema.textTheme.titleLarge),
                         Text(entrenador.especialidad),
                         Text(
                           '$anios ${anios == 1 ? 'año' : 'años'} de experiencia',
-                          style: tema.textTheme.bodySmall?.copyWith(
-                            color: esquema.onSurfaceVariant,
-                          ),
+                          style: tema.textTheme.bodySmall
+                              ?.copyWith(color: esquema.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -84,24 +75,16 @@ class DetalleEntrenadorPantalla extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(entrenador.descripcion),
-
           if (servicios.isNotEmpty) ...[
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               runSpacing: 4,
-              children: [
-                for (final servicio in servicios)
-                  EtiquetaChip(servicio),
-              ],
+              children: [for (final s in servicios) EtiquetaChip(s)],
             ),
           ],
-
           const SizedBox(height: 16),
-          _TarjetaContacto(
-            entrenador: entrenador,
-            onCopiar: () => _copiar(context),
-          ),
+          _TarjetaContacto(entrenador: entrenador, esPremium: esPremium),
         ],
       ),
     );
@@ -109,13 +92,18 @@ class DetalleEntrenadorPantalla extends StatelessWidget {
 }
 
 class _TarjetaContacto extends StatelessWidget {
-  const _TarjetaContacto({
-    required this.entrenador,
-    required this.onCopiar,
-  });
+  const _TarjetaContacto({required this.entrenador, required this.esPremium});
 
   final Entrenador entrenador;
-  final VoidCallback onCopiar;
+  final bool esPremium;
+
+  Future<void> _copiar(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: entrenador.telefono));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Número copiado')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,34 +113,69 @@ class _TarjetaContacto extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Contacto',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Contacto', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                const Icon(Icons.phone, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text(entrenador.telefono)),
-              ],
+            // Si no es premium, el dato real nunca se pinta: solo un texto oculto.
+            _FilaContacto(
+              icono: Icons.phone,
+              texto: esPremium ? entrenador.telefono : '••• ••• ••••',
+              bloqueado: !esPremium,
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.schedule, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text(entrenador.horario)),
-              ],
+            _FilaContacto(
+              icono: Icons.schedule,
+              texto: esPremium ? entrenador.horario : '•••••• ••• ••••••',
+              bloqueado: !esPremium,
             ),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: onCopiar,
-              child: const Text('Copiar número'),
-            ),
+            if (esPremium)
+              OutlinedButton(
+                onPressed: () => _copiar(context),
+                child: const Text('Copiar número'),
+              )
+            else
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _dorado(context),
+                  foregroundColor: Colors.black,
+                ),
+                onPressed: () =>
+                    Navigator.of(context).pushNamed('/hazte-premium'),
+                child: const Text('Desbloquear con Premium'),
+              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FilaContacto extends StatelessWidget {
+  const _FilaContacto({
+    required this.icono,
+    required this.texto,
+    required this.bloqueado,
+  });
+
+  final IconData icono;
+  final String texto;
+  final bool bloqueado;
+
+  @override
+  Widget build(BuildContext context) {
+    final gris = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(icono, size: 20, color: gris),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Opacity(
+            opacity: bloqueado ? 0.5 : 1,
+            child: Text(texto),
+          ),
+        ),
+        if (bloqueado) Icon(Icons.lock, size: 18, color: _dorado(context)),
+      ],
     );
   }
 }
