@@ -5,6 +5,7 @@ import '../../domain/use_cases/observar_entrenadores.dart';
 import '../core/estado_pantalla.dart';
 import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
+import 'detalle_entrenador_pantalla.dart';
 import 'view_models/entrenadores_view_model.dart';
 
 Color _dorado(BuildContext context) =>
@@ -121,6 +122,15 @@ class _TarjetaEntrenador extends StatelessWidget {
           vertical: 8,
         ),
         leading: avatar,
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DetalleEntrenadorPantalla(
+              entrenador: entrenador,
+              esPremium: esPremium,
+            ),
+          ),
+        ),
         title: Text(
           entrenador.nombre,
           style: Theme.of(context).textTheme.titleMedium,
