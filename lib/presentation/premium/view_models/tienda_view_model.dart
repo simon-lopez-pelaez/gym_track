@@ -4,13 +4,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/entities/oferta.dart';
+import '../../../domain/entities/tipo_oferta.dart';
 import '../../../domain/use_cases/observar_ofertas.dart';
 import '../../core/estado_pantalla.dart';
 
 class TiendaViewModel extends ChangeNotifier {
   TiendaViewModel({
     required ObservarOfertas observarOfertas,
-  }) : _observarOfertas = observarOfertas {
+    bool esPremium = false,
+  })  : _observarOfertas = observarOfertas,
+        _esPremium = esPremium {
     _suscribir();
   }
 
@@ -20,10 +23,36 @@ class TiendaViewModel extends ChangeNotifier {
 
   EstadoPantalla _estado = EstadoPantalla.cargando;
   List<Oferta> _activas = const [];
+  TipoOferta? _filtro;
+  bool _esPremium;
 
-  EstadoPantalla get estado => _estado;
+  /// Si el filtro actual no deja ninguna oferta, la pantalla muestra "vacío".
+  EstadoPantalla get estado =>
+      _estado == EstadoPantalla.datos && ofertas.isEmpty
+          ? EstadoPantalla.vacio
+          : _estado;
 
-  List<Oferta> get ofertas => _activas;
+  bool get esPremium => _esPremium;
+
+  /// Tipo seleccionado en los chips; null significa "Todos".
+  TipoOferta? get filtro => _filtro;
+
+  /// Solo ofertas activas, filtradas por tipo.
+  List<Oferta> get ofertas => _filtro == null
+      ? _activas
+      : _activas.where((o) => o.tipo == _filtro).toList();
+
+  void seleccionarFiltro(TipoOferta? tipo) {
+    if (_filtro == tipo) return;
+    _filtro = tipo;
+    notifyListeners();
+  }
+
+  void actualizarPremium(bool valor) {
+    if (_esPremium == valor) return;
+    _esPremium = valor;
+    notifyListeners();
+  }
 
   void reintentar() {
     _suscribir();
