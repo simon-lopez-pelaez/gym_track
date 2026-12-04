@@ -26,7 +26,6 @@ class TiendaViewModel extends ChangeNotifier {
   TipoOferta? _filtro;
   bool _esPremium;
 
-  /// Si el filtro actual no deja ninguna oferta, la pantalla muestra "vacío".
   EstadoPantalla get estado =>
       _estado == EstadoPantalla.datos && ofertas.isEmpty
           ? EstadoPantalla.vacio
@@ -34,10 +33,8 @@ class TiendaViewModel extends ChangeNotifier {
 
   bool get esPremium => _esPremium;
 
-  /// Tipo seleccionado en los chips; null significa "Todos".
   TipoOferta? get filtro => _filtro;
 
-  /// Solo ofertas activas, filtradas por tipo.
   List<Oferta> get ofertas => _filtro == null
       ? _activas
       : _activas.where((o) => o.tipo == _filtro).toList();
@@ -76,9 +73,38 @@ class TiendaViewModel extends ChangeNotifier {
     );
   }
 
+  static String precioNormalTexto(Oferta o) => _cop(o.precioNormal);
+
+  static String precioPromocionTexto(Oferta o) =>
+      _cop(o.precioNormal * (1 - o.descuentoGeneral / 100));
+
+  static String precioPremiumTexto(Oferta o) => o.gratisPremium
+      ? 'GRATIS'
+      : _cop(o.precioNormal * (1 - o.descuentoPremium / 100));
+
+  static String precioFinalTexto(Oferta o, {required bool esPremium}) =>
+      esPremium ? precioPremiumTexto(o) : precioPromocionTexto(o);
+
+  static String descuentoTexto(Oferta o, {required bool esPremium}) {
+    if (esPremium) {
+      if (o.gratisPremium) return 'GRATIS';
+      return o.descuentoPremium > 0 ? '-${o.descuentoPremium.round()}%' : '';
+    }
+    return o.descuentoGeneral > 0 ? '-${o.descuentoGeneral.round()}%' : '';
+  }
+
   @override
   void dispose() {
     _suscripcion?.cancel();
     super.dispose();
   }
+}
+
+String _cop(num valor) {
+  final entero = valor.round().toString();
+  final conPuntos = entero.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => '.',
+  );
+  return '\$$conPuntos';
 }
