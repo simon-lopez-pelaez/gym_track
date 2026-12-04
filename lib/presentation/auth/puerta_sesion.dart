@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../inicio/principal_pantalla.dart';
+import '../../domain/entities/usuario.dart';
 import 'login_pantalla.dart';
 import 'view_models/login_view_model.dart';
 import 'view_models/registro_view_model.dart';
@@ -14,11 +14,13 @@ class PuertaSesion extends StatelessWidget {
     required this.viewModel,
     required this.crearLogin,
     required this.crearRegistro,
+    required this.construirPrincipal,
   });
 
   final SesionViewModel viewModel;
   final LoginViewModel Function() crearLogin;
   final RegistroViewModel Function() crearRegistro;
+  final Widget Function(Usuario usuario) construirPrincipal;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +39,7 @@ class PuertaSesion extends StatelessWidget {
             crearRegistro: crearRegistro,
           );
         }
-        return PrincipalPantalla(
-          usuario: usuario,
-          alCerrarSesion: viewModel.cerrarSesion,
-        );
+        return construirPrincipal(usuario);
       },
     );
   }
