@@ -13,10 +13,14 @@ class RutinaPantalla extends StatefulWidget {
     super.key,
     required this.observarEjercicios,
     required this.observarPlan,
+    this.alConfigurarPlan,
   });
 
   final ObservarEjercicios observarEjercicios;
   final ObservarPlan observarPlan;
+
+  /// Qué hacer al pulsar "Configurar plan". Si es null se usa la ruta '/plan'.
+  final VoidCallback? alConfigurarPlan;
 
   @override
   State<RutinaPantalla> createState() => _RutinaPantallaState();
@@ -57,7 +61,8 @@ class _RutinaPantallaState extends State<RutinaPantalla> {
                 icono: Icons.fitness_center,
                 mensaje: 'Configura tu plan semanal',
                 textoAccion: 'Configurar plan',
-                onAccion: () => Navigator.of(context).pushNamed('/plan'),
+                onAccion: widget.alConfigurarPlan ??
+                    () => Navigator.of(context).pushNamed('/plan'),
               );
             case EstadoRutina.descanso:
               return const EstadoVacio(

@@ -42,7 +42,7 @@ Future<void> main() async {
   // 2. Repositorios (reciben las herramientas)
   final authRepo = AuthRepositoryImpl(auth, db);
   final ejerciciosRepo = EjerciciosRepositoryImpl(db);
-  final planRepo = PlanRepositoryImpl(auth, db);
+    final planRepo = PlanRepositoryImpl(db, auth);
 
   // 3. Casos de uso (reciben los repositorios)
   final observarEjercicios = ObservarEjercicios(ejerciciosRepo);

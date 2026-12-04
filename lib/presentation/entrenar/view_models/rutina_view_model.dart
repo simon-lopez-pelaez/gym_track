@@ -78,15 +78,16 @@ class RutinaViewModel extends ChangeNotifier {
     _subPlan = _observarPlan().listen((plan) {
       _plan = plan;
       _recalcular();
-    }, onError: (Object _) => _alFallar());
+    }, onError: (Object e) => _alFallar(e));
 
     _subEjercicios = _observarEjercicios().listen((lista) {
       _todos = lista;
       _recalcular();
-    }, onError: (Object _) => _alFallar());
+    }, onError: (Object e) => _alFallar(e));
   }
 
-  void _alFallar() {
+  void _alFallar(Object e) {
+    debugPrint('ERROR rutina: $e');
     _estado = EstadoRutina.error;
     notifyListeners();
   }

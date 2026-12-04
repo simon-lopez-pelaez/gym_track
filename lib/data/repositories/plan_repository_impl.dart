@@ -2,46 +2,68 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../domain/entities/dia_plan.dart';
+import '../../domain/entities/grupo_muscular.dart';
+import '../../domain/entities/lugar.dart';
 import '../../domain/failures/falla.dart';
 import '../../domain/repositories/plan_repository.dart';
-import '../dtos/dia_plan_dto.dart';
 
+/// Plan semanal por usuario: colección `usuarios/{uid}/plan`, un documento por
+/// día con id "1" (lunes) … "7" (domingo) y los campos
+/// { dia, activo, grupo, lugar }. `grupo` y `lugar` usan el nombre del enum.
+/// Coincide con la regla de Firestore `match /usuarios/{uid}/plan/{dia}`.
 class PlanRepositoryImpl implements PlanRepository {
-  PlanRepositoryImpl(this._auth, this._db);
+  PlanRepositoryImpl(this._db, this._auth);
 
-  final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
 
-  /// El plan es de cada usuario: usuarios/{uid}/plan/{dia}.
-  CollectionReference<Map<String, dynamic>> _coleccion(String uid) =>
-      _db.collection('usuarios').doc(uid).collection('plan');
+  CollectionReference<Map<String, dynamic>> _coleccion() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw const Falla('sin-sesion');
+    return _db.collection('usuarios').doc(uid).collection('plan');
+  }
 
   @override
   Stream<List<DiaPlan>> observar() {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) return Stream.error(const Falla('sin-sesion'));
-    return _coleccion(uid).orderBy('dia').snapshots().map(
-          (datos) => [
-            for (final doc in datos.docs) DiaPlanDto.fromDoc(doc).aEntidad(),
-          ],
-        );
+    try {
+      return _coleccion().snapshots().map((snap) {
+        final dias = snap.docs.map(_desdeDoc).whereType<DiaPlan>().toList();
+        dias.sort((a, b) => a.dia.compareTo(b.dia));
+        return dias; // lista vacía = todavía sin plan
+      });
+    } on Falla catch (e) {
+      return Stream.error(e);
+    }
   }
 
   @override
   Future<void> guardar(List<DiaPlan> plan) async {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) throw const Falla('sin-sesion');
     try {
-      for (final dia in plan) {
-        await _coleccion(uid).doc('${dia.dia}').set({
-          'dia': dia.dia,
-          'activo': dia.activo,
-          'grupo': dia.grupo?.name,
-          'lugar': dia.lugar?.name,
+      final coleccion = _coleccion();
+      final lote = _db.batch();
+      for (final d in plan) {
+        lote.set(coleccion.doc('${d.dia}'), {
+          'dia': d.dia,
+          'activo': d.activo,
+          'grupo': d.grupo?.name,
+          'lugar': d.lugar?.name,
         });
       }
+      await lote.commit();
     } on FirebaseException catch (e) {
       throw Falla(e.code);
     }
+  }
+
+  DiaPlan? _desdeDoc(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data();
+    final dia = (d['dia'] as num?)?.toInt() ?? int.tryParse(doc.id);
+    if (dia == null || dia < 1 || dia > 7) return null;
+    return DiaPlan(
+      dia: dia,
+      activo: d['activo'] == true,
+      grupo: GrupoMuscular.values.where((g) => g.name == d['grupo']).firstOrNull,
+      lugar: Lugar.values.where((l) => l.name == d['lugar']).firstOrNull,
+    );
   }
 }
