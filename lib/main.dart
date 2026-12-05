@@ -2,14 +2,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'data/repositories/auth_repository_impl.dart';
+import 'data/repositories/clima_repository_impl.dart';
 import 'data/repositories/ejercicios_repository_impl.dart';
 import 'data/repositories/entrenadores_repository_impl.dart';
 import 'data/repositories/entrenamientos_repository_impl.dart';
+import 'data/repositories/membresia_repository_impl.dart';
 import 'data/repositories/perfil_repository_impl.dart';
 import 'data/repositories/plan_repository_impl.dart';
 import 'domain/entities/usuario.dart';
+import 'domain/use_cases/activar_premium.dart';
 import 'domain/use_cases/borrar_ejercicio.dart';
 import 'domain/use_cases/borrar_entrenador.dart';
 import 'domain/use_cases/cerrar_sesion.dart';
@@ -18,6 +22,7 @@ import 'domain/use_cases/guardar_ejercicio.dart';
 import 'domain/use_cases/guardar_entrenador.dart';
 import 'domain/use_cases/guardar_plan.dart';
 import 'domain/use_cases/iniciar_sesion.dart';
+import 'domain/use_cases/obtener_clima.dart';
 import 'domain/use_cases/observar_ejercicios.dart';
 import 'domain/use_cases/observar_entrenadores.dart';
 import 'domain/use_cases/observar_entrenamientos.dart';
@@ -39,8 +44,8 @@ import 'presentation/inicio/inicio_pantalla.dart';
 import 'presentation/inicio/principal_pantalla.dart';
 import 'presentation/perfil/perfil_pantalla.dart';
 import 'presentation/plan/plan_pantalla.dart';
+import 'presentation/premium/hazte_premium_pantalla.dart';
 import 'presentation/tema/tema_gym_track.dart';
-import 'presentation/widgets/proximamente_pantalla.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,6 +54,7 @@ Future<void> main() async {
   // 1. Herramientas externas
   final auth = FirebaseAuth.instance;
   final db = FirebaseFirestore.instance;
+  final clienteHttp = http.Client();
 
   // 2. Repositorios (reciben las herramientas)
   final authRepo = AuthRepositoryImpl(auth, db);
@@ -57,6 +63,8 @@ Future<void> main() async {
   final entrenadoresRepo = EntrenadoresRepositoryImpl(db);
   final entrenamientosRepo = EntrenamientosRepositoryImpl(db, auth);
   final perfilRepo = PerfilRepositoryImpl(db, auth);
+  final membresiaRepo = MembresiaRepositoryImpl(db, auth);
+  final climaRepo = ClimaRepositoryImpl(clienteHttp);
 
   // 3. Casos de uso (reciben los repositorios)
   final observarEjercicios = ObservarEjercicios(ejerciciosRepo);
@@ -70,6 +78,8 @@ Future<void> main() async {
   final observarEntrenamientos = ObservarEntrenamientos(entrenamientosRepo);
   final registrarEntrenamiento = RegistrarEntrenamiento(entrenamientosRepo);
   final guardarDatosCorporales = GuardarDatosCorporales(perfilRepo);
+  final activarPremium = ActivarPremium(membresiaRepo);
+  final obtenerClima = ObtenerClima(climaRepo);
 
   // 4. ViewModel de sesión
   final sesion = SesionViewModel(
@@ -85,6 +95,7 @@ Future<void> main() async {
     return PrincipalPantalla(
       inicio: InicioPantalla(
         usuario: usuario,
+        obtenerClima: obtenerClima,
         entrenadores: () => EntrenadoresPantalla(
           observarEntrenadores: observarEntrenadores,
           esPremium: usuario.premium,
@@ -96,9 +107,9 @@ Future<void> main() async {
         observarEntrenamientos: observarEntrenamientos,
         registrarEntrenamiento: registrarEntrenamiento,
       ),
-      premium: const ProximamentePantalla(
-        titulo: 'Premium',
-        icono: Icons.workspace_premium,
+      premium: HaztePremiumPantalla(
+        activarPremium: activarPremium,
+        esPremium: usuario.premium,
       ),
       perfil: PerfilPantalla(
         usuario: usuario,
