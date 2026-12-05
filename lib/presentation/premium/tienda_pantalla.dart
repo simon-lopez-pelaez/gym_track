@@ -6,6 +6,7 @@ import '../../domain/use_cases/observar_ofertas.dart';
 import '../core/estado_pantalla.dart';
 import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
+import 'detalle_oferta_pantalla.dart';
 import 'view_models/tienda_view_model.dart';
 
 Color _dorado(BuildContext context) =>
@@ -173,6 +174,14 @@ class _TarjetaOferta extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Icon(Icons.local_offer, color: esquema.primary),
+                onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DetalleOfertaPantalla(
+              oferta: oferta,
+              esPremium: esPremium,
+            ),
+          ),
+        ),
         title: Text(
           oferta.titulo,
           style: Theme.of(context).textTheme.titleMedium,
