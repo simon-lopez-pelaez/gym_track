@@ -1,10 +1,10 @@
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/entities/oferta.dart';
 import '../../../domain/entities/tipo_oferta.dart';
+import '../../../domain/use_cases/borrar_oferta.dart';
 import '../../../domain/use_cases/guardar_oferta.dart';
 import '../../../domain/use_cases/observar_ofertas.dart';
 import '../../core/estado_pantalla.dart';
@@ -13,13 +13,16 @@ class AdminOfertasViewModel extends ChangeNotifier {
   AdminOfertasViewModel({
     required ObservarOfertas observarOfertas,
     required GuardarOferta guardarOferta,
+    required BorrarOferta borrarOferta,
   })  : _observarOfertas = observarOfertas,
-        _guardarOferta = guardarOferta {
+        _guardarOferta = guardarOferta,
+        _borrarOferta = borrarOferta {
     _suscribir();
   }
 
   final ObservarOfertas _observarOfertas;
   final GuardarOferta _guardarOferta;
+  final BorrarOferta _borrarOferta;
 
   StreamSubscription<List<Oferta>>? _suscripcion;
   EstadoPantalla _estado = EstadoPantalla.cargando;
@@ -103,6 +106,15 @@ class AdminOfertasViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> borrar(String id) async {
+    try {
+      await _borrarOferta(id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   bool _rechazar(String mensaje) {
     errorFormulario = mensaje;
     notifyListeners();
@@ -115,13 +127,11 @@ class AdminOfertasViewModel extends ChangeNotifier {
 
     _suscripcion = _observarOfertas().listen(
       (lista) {
-        if (_cerrado) return;
         _ofertas = lista;
         _estado = lista.isEmpty ? EstadoPantalla.vacio : EstadoPantalla.datos;
         notifyListeners();
       },
       onError: (Object _) {
-        if (_cerrado) return;
         _estado = EstadoPantalla.error;
         notifyListeners();
       },
