@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/oferta.dart';
+import '../../domain/entities/tipo_oferta.dart';
+import '../widgets/chips_gym_track.dart';
 import 'view_models/admin_ofertas_view_model.dart';
 
 String _texto(num valor) =>
@@ -41,6 +43,10 @@ class _FormularioOfertaPantallaState extends State<FormularioOfertaPantalla> {
     text: widget.oferta?.beneficios.join(', '),
   );
 
+  late TipoOferta _tipo = widget.oferta?.tipo ?? TipoOferta.values.first;
+  late bool _gratis = widget.oferta?.gratisPremium ?? false;
+  late bool _activa = widget.oferta?.activa ?? true;
+
   @override
   void dispose() {
     for (final c in [
@@ -57,14 +63,88 @@ class _FormularioOfertaPantallaState extends State<FormularioOfertaPantalla> {
     super.dispose();
   }
 
+  Widget _campo(
+    TextEditingController controlador,
+    String etiqueta, {
+    bool numerico = false,
+    int lineas = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controlador,
+        maxLines: lineas,
+        keyboardType: numerico
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : null,
+        decoration: InputDecoration(labelText: etiqueta),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.oferta == null ? 'Nueva oferta' : 'Editar oferta'),
       ),
-      body: const Center(
-        child: Text('Formulario de oferta'),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _campo(_titulo, 'Título'),
+            _campo(_descripcion, 'Descripción', lineas: 3),
+            Text('Tipo', style: tema.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final tipo in TipoOferta.values)
+                  ChipSeleccion(
+                    texto: tipo.etiqueta,
+                    seleccionado: _tipo == tipo,
+                    onSeleccionar: () => setState(() => _tipo = tipo),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _campo(_precio, 'Precio normal (COP)', numerico: true),
+            _campo(_general, 'Descuento general (%)', numerico: true),
+            _campo(_premium, 'Descuento premium (%)', numerico: true),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Gratis para Premium'),
+              value: _gratis,
+              onChanged: (v) => setState(() => _gratis = v),
+            ),
+            _campo(_etiqueta, 'Etiqueta promo'),
+            _campo(
+              _beneficios,
+              'Beneficios (separados por comas)',
+              lineas: 2,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Activa'),
+              value: _activa,
+              onChanged: (v) => setState(() => _activa = v),
+            ),
+            const SizedBox(height: 16),
+            const FilledButton(
+              onPressed: null,
+              child: Text('Guardar'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+          ],
+        ),
       ),
     );
   }
