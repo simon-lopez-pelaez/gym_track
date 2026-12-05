@@ -7,11 +7,13 @@ import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/ejercicios_repository_impl.dart';
 import 'data/repositories/entrenadores_repository_impl.dart';
 import 'data/repositories/entrenamientos_repository_impl.dart';
+import 'data/repositories/perfil_repository_impl.dart';
 import 'data/repositories/plan_repository_impl.dart';
 import 'domain/entities/usuario.dart';
 import 'domain/use_cases/borrar_ejercicio.dart';
 import 'domain/use_cases/borrar_entrenador.dart';
 import 'domain/use_cases/cerrar_sesion.dart';
+import 'domain/use_cases/guardar_datos_corporales.dart';
 import 'domain/use_cases/guardar_ejercicio.dart';
 import 'domain/use_cases/guardar_entrenador.dart';
 import 'domain/use_cases/guardar_plan.dart';
@@ -54,6 +56,7 @@ Future<void> main() async {
   final planRepo = PlanRepositoryImpl(db, auth);
   final entrenadoresRepo = EntrenadoresRepositoryImpl(db);
   final entrenamientosRepo = EntrenamientosRepositoryImpl(db, auth);
+  final perfilRepo = PerfilRepositoryImpl(db, auth);
 
   // 3. Casos de uso (reciben los repositorios)
   final observarEjercicios = ObservarEjercicios(ejerciciosRepo);
@@ -66,6 +69,7 @@ Future<void> main() async {
   final borrarEntrenador = BorrarEntrenador(entrenadoresRepo);
   final observarEntrenamientos = ObservarEntrenamientos(entrenamientosRepo);
   final registrarEntrenamiento = RegistrarEntrenamiento(entrenamientosRepo);
+  final guardarDatosCorporales = GuardarDatosCorporales(perfilRepo);
 
   // 4. ViewModel de sesión
   final sesion = SesionViewModel(
@@ -99,6 +103,7 @@ Future<void> main() async {
       perfil: PerfilPantalla(
         usuario: usuario,
         alCerrarSesion: sesion.cerrarSesion,
+        guardarDatos: guardarDatosCorporales,
       ),
       admin: usuario.esAdmin
           ? PanelAdminPantalla(

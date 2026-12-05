@@ -8,6 +8,9 @@ class Usuario {
     required this.correo,
     this.rol = Rol.usuario,
     this.premium = false,
+    this.edad,
+    this.alturaCm,
+    this.pesoKg,
   });
 
   final String id;
@@ -15,6 +18,11 @@ class Usuario {
   final String correo;
   final Rol rol;
   final bool premium;
+
+  /// Datos corporales. Son null mientras la persona no los haya guardado.
+  final int? edad;
+  final int? alturaCm;
+  final double? pesoKg;
 
   bool get esAdmin => rol == Rol.admin;
 }
