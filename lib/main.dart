@@ -12,6 +12,7 @@ import 'data/repositories/ejercicios_repository_impl.dart';
 import 'data/repositories/entrenadores_repository_impl.dart';
 import 'data/repositories/entrenamientos_repository_impl.dart';
 import 'data/repositories/membresia_repository_impl.dart';
+import 'data/repositories/ofertas_repository_impl.dart';
 import 'data/repositories/perfil_repository_impl.dart';
 import 'data/repositories/plan_repository_impl.dart';
 import 'data/repositories/preferencias_repository_impl.dart';
@@ -19,10 +20,12 @@ import 'domain/entities/usuario.dart';
 import 'domain/use_cases/activar_premium.dart';
 import 'domain/use_cases/borrar_ejercicio.dart';
 import 'domain/use_cases/borrar_entrenador.dart';
+import 'domain/use_cases/borrar_oferta.dart';
 import 'domain/use_cases/cerrar_sesion.dart';
 import 'domain/use_cases/guardar_datos_corporales.dart';
 import 'domain/use_cases/guardar_ejercicio.dart';
 import 'domain/use_cases/guardar_entrenador.dart';
+import 'domain/use_cases/guardar_oferta.dart';
 import 'domain/use_cases/guardar_plan.dart';
 import 'domain/use_cases/guardar_tema_oscuro.dart';
 import 'domain/use_cases/iniciar_sesion.dart';
@@ -31,6 +34,7 @@ import 'domain/use_cases/obtener_clima.dart';
 import 'domain/use_cases/observar_ejercicios.dart';
 import 'domain/use_cases/observar_entrenadores.dart';
 import 'domain/use_cases/observar_entrenamientos.dart';
+import 'domain/use_cases/observar_ofertas.dart';
 import 'domain/use_cases/observar_plan.dart';
 import 'domain/use_cases/observar_sesion.dart';
 import 'domain/use_cases/registrar_entrenamiento.dart';
@@ -38,6 +42,7 @@ import 'domain/use_cases/registrar_usuario.dart';
 import 'firebase_options.dart';
 import 'presentation/admin/admin_ejercicios_pantalla.dart';
 import 'presentation/admin/admin_entrenadores_pantalla.dart';
+import 'presentation/admin/admin_ofertas_pantalla.dart';
 import 'presentation/admin/panel_admin_pantalla.dart';
 import 'presentation/auth/puerta_sesion.dart';
 import 'presentation/auth/view_models/login_view_model.dart';
@@ -51,6 +56,7 @@ import 'presentation/perfil/perfil_pantalla.dart';
 import 'presentation/perfil/view_models/tema_view_model.dart';
 import 'presentation/plan/plan_pantalla.dart';
 import 'presentation/premium/hazte_premium_pantalla.dart';
+import 'presentation/premium/tienda_pantalla.dart';
 import 'presentation/tema/tema_gym_track.dart';
 
 Future<void> main() async {
@@ -72,6 +78,7 @@ Future<void> main() async {
   final entrenamientosRepo = EntrenamientosRepositoryImpl(db, auth);
   final perfilRepo = PerfilRepositoryImpl(db, auth);
   final membresiaRepo = MembresiaRepositoryImpl(db, auth);
+  final ofertasRepo = OfertasRepositoryImpl(db);
   final climaRepo = ClimaRepositoryImpl(clienteHttp);
   final preferenciasRepo = PreferenciasRepositoryImpl(preferencias);
 
@@ -88,6 +95,9 @@ Future<void> main() async {
   final registrarEntrenamiento = RegistrarEntrenamiento(entrenamientosRepo);
   final guardarDatosCorporales = GuardarDatosCorporales(perfilRepo);
   final activarPremium = ActivarPremium(membresiaRepo);
+  final observarOfertas = ObservarOfertas(ofertasRepo);
+  final guardarOferta = GuardarOferta(ofertasRepo);
+  final borrarOferta = BorrarOferta(ofertasRepo);
   final obtenerClima = ObtenerClima(climaRepo);
 
   // 4. ViewModels de la app
@@ -121,8 +131,8 @@ Future<void> main() async {
         observarEntrenamientos: observarEntrenamientos,
         registrarEntrenamiento: registrarEntrenamiento,
       ),
-      premium: HaztePremiumPantalla(
-        activarPremium: activarPremium,
+      premium: TiendaPantalla(
+        observarOfertas: observarOfertas,
         esPremium: usuario.premium,
       ),
       perfil: PerfilPantalla(
@@ -143,6 +153,11 @@ Future<void> main() async {
                 guardarEntrenador: guardarEntrenador,
                 borrarEntrenador: borrarEntrenador,
               ),
+              ofertas: () => AdminOfertasPantalla(
+                observarOfertas: observarOfertas,
+                guardarOferta: guardarOferta,
+                borrarOferta: borrarOferta,
+              ),
             )
           : null,
     );
@@ -157,11 +172,18 @@ Future<void> main() async {
         theme: TemaGymTrack.claro,
         darkTheme: TemaGymTrack.oscuro,
         themeMode: tema.oscuro ? ThemeMode.dark : ThemeMode.light,
-        // La pantalla de rutina y el menú abren el plan con esta ruta.
+        // Rutas que usan las pantallas de Simón y de Kevin.
         routes: {
           '/plan': (_) => PlanPantalla(
                 observarPlan: observarPlan,
                 guardarPlan: guardarPlan,
+              ),
+          '/hazte-premium': (_) => HaztePremiumPantalla(
+                activarPremium: activarPremium,
+              ),
+          '/entrenadores': (_) => EntrenadoresPantalla(
+                observarEntrenadores: observarEntrenadores,
+                esPremium: sesion.usuario?.premium ?? false,
               ),
         },
         home: PuertaSesion(

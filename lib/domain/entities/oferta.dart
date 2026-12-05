@@ -11,7 +11,7 @@ class Oferta {
     this.descuentoGeneral = 0,
     this.descuentoPremium = 0,
     this.gratisPremium = false,
-    this.etiqueta = '',
+    this.etiquetaPromo = '',
     this.vigencia = '',
     this.beneficios = const [],
     this.activa = true,
@@ -26,7 +26,7 @@ class Oferta {
   final int descuentoGeneral;
   final int descuentoPremium;
   final bool gratisPremium;
-  final String etiqueta;
+  final String etiquetaPromo;
   final String vigencia;
   final List<String> beneficios;
   final bool activa;
@@ -40,7 +40,7 @@ class Oferta {
         descuentoGeneral: descuentoGeneral,
         descuentoPremium: descuentoPremium,
         gratisPremium: gratisPremium,
-        etiqueta: etiqueta,
+        etiquetaPromo: etiquetaPromo,
         vigencia: vigencia,
         beneficios: beneficios,
         activa: activa,

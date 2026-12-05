@@ -79,9 +79,9 @@ class AdminOfertasViewModel extends ChangeNotifier {
       titulo: titulo.trim(),
       descripcion: descripcion.trim(),
       tipo: tipo,
-      precioNormal: precio,
-      descuentoGeneral: general,
-      descuentoPremium: premium,
+      precioNormal: precio.round(),
+      descuentoGeneral: general.round(),
+      descuentoPremium: premium.round(),
       gratisPremium: gratisPremium,
       etiquetaPromo: etiquetaPromo.trim(),
       beneficios: [
