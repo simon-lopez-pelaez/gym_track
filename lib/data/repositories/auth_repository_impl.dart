@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../domain/entities/usuario.dart';
 import '../../domain/failures/falla.dart';
@@ -9,10 +11,13 @@ import '../../domain/repositories/auth_repository.dart';
 import '../dtos/usuario_dto.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl(this._auth, this._db);
+  AuthRepositoryImpl(this._auth, this._db, this._almacen);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
+  final FlutterSecureStorage _almacen;
+
+  static const String _claveToken = 'token';
 
   // Mientras se registra, la sesión se reporta como cerrada para que la app
   // no entre al menú por un instante.
@@ -78,7 +83,11 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> iniciarSesion(String correo, String clave) async {
     try {
-      await _auth.signInWithEmailAndPassword(email: correo, password: clave);
+      final credencial = await _auth.signInWithEmailAndPassword(
+        email: correo,
+        password: clave,
+      );
+      await _guardarToken(credencial.user);
     } on FirebaseException catch (e) {
       throw Falla(e.code);
     }
@@ -113,5 +122,25 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> cerrarSesion() => _auth.signOut();
+  Future<void> cerrarSesion() async {
+    try {
+      await _almacen.delete(key: _claveToken);
+    } catch (e) {
+      debugPrint('No se pudo borrar el token: $e');
+    }
+    await _auth.signOut();
+  }
+
+  /// El token de sesión es una credencial: va al almacenamiento seguro,
+  /// nunca a las preferencias. Si falla, el inicio de sesión sigue.
+  Future<void> _guardarToken(User? usuario) async {
+    try {
+      final token = await usuario?.getIdToken();
+      if (token == null) return;
+      await _almacen.write(key: _claveToken, value: token);
+      debugPrint('Token guardado en el almacenamiento seguro');
+    } catch (e) {
+      debugPrint('No se pudo guardar el token: $e');
+    }
+  }
 }

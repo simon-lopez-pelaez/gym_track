@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/usuario.dart';
 import '../../domain/use_cases/guardar_datos_corporales.dart';
 import 'view_models/perfil_view_model.dart';
+import 'view_models/tema_view_model.dart';
 
 class PerfilPantalla extends StatefulWidget {
   const PerfilPantalla({
@@ -10,11 +11,13 @@ class PerfilPantalla extends StatefulWidget {
     required this.usuario,
     required this.alCerrarSesion,
     required this.guardarDatos,
+    required this.tema,
   });
 
   final Usuario usuario;
   final Future<void> Function() alCerrarSesion;
   final GuardarDatosCorporales guardarDatos;
+  final TemaViewModel tema;
 
   @override
   State<PerfilPantalla> createState() => _PerfilPantallaState();
@@ -173,7 +176,19 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          ListenableBuilder(
+            listenable: widget.tema,
+            builder: (context, _) => Card(
+              child: SwitchListTile(
+                title: const Text('Tema oscuro'),
+                subtitle: const Text('Se recuerda cuando abras la app'),
+                value: widget.tema.oscuro,
+                onChanged: widget.tema.cambiar,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           OutlinedButton(
             onPressed: widget.alCerrarSesion,
             child: const Text('Cerrar sesión'),

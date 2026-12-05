@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/clima_repository_impl.dart';
@@ -12,6 +14,7 @@ import 'data/repositories/entrenamientos_repository_impl.dart';
 import 'data/repositories/membresia_repository_impl.dart';
 import 'data/repositories/perfil_repository_impl.dart';
 import 'data/repositories/plan_repository_impl.dart';
+import 'data/repositories/preferencias_repository_impl.dart';
 import 'domain/entities/usuario.dart';
 import 'domain/use_cases/activar_premium.dart';
 import 'domain/use_cases/borrar_ejercicio.dart';
@@ -21,7 +24,9 @@ import 'domain/use_cases/guardar_datos_corporales.dart';
 import 'domain/use_cases/guardar_ejercicio.dart';
 import 'domain/use_cases/guardar_entrenador.dart';
 import 'domain/use_cases/guardar_plan.dart';
+import 'domain/use_cases/guardar_tema_oscuro.dart';
 import 'domain/use_cases/iniciar_sesion.dart';
+import 'domain/use_cases/leer_tema_oscuro.dart';
 import 'domain/use_cases/obtener_clima.dart';
 import 'domain/use_cases/observar_ejercicios.dart';
 import 'domain/use_cases/observar_entrenadores.dart';
@@ -43,6 +48,7 @@ import 'presentation/entrenar/rutina_pantalla.dart';
 import 'presentation/inicio/inicio_pantalla.dart';
 import 'presentation/inicio/principal_pantalla.dart';
 import 'presentation/perfil/perfil_pantalla.dart';
+import 'presentation/perfil/view_models/tema_view_model.dart';
 import 'presentation/plan/plan_pantalla.dart';
 import 'presentation/premium/hazte_premium_pantalla.dart';
 import 'presentation/tema/tema_gym_track.dart';
@@ -55,9 +61,11 @@ Future<void> main() async {
   final auth = FirebaseAuth.instance;
   final db = FirebaseFirestore.instance;
   final clienteHttp = http.Client();
+  const almacenSeguro = FlutterSecureStorage();
+  final preferencias = SharedPreferencesAsync();
 
   // 2. Repositorios (reciben las herramientas)
-  final authRepo = AuthRepositoryImpl(auth, db);
+  final authRepo = AuthRepositoryImpl(auth, db, almacenSeguro);
   final ejerciciosRepo = EjerciciosRepositoryImpl(db);
   final planRepo = PlanRepositoryImpl(db, auth);
   final entrenadoresRepo = EntrenadoresRepositoryImpl(db);
@@ -65,6 +73,7 @@ Future<void> main() async {
   final perfilRepo = PerfilRepositoryImpl(db, auth);
   final membresiaRepo = MembresiaRepositoryImpl(db, auth);
   final climaRepo = ClimaRepositoryImpl(clienteHttp);
+  final preferenciasRepo = PreferenciasRepositoryImpl(preferencias);
 
   // 3. Casos de uso (reciben los repositorios)
   final observarEjercicios = ObservarEjercicios(ejerciciosRepo);
@@ -81,11 +90,16 @@ Future<void> main() async {
   final activarPremium = ActivarPremium(membresiaRepo);
   final obtenerClima = ObtenerClima(climaRepo);
 
-  // 4. ViewModel de sesión
+  // 4. ViewModels de la app
   final sesion = SesionViewModel(
     ObservarSesion(authRepo),
     CerrarSesion(authRepo),
   );
+  final tema = TemaViewModel(
+    LeerTemaOscuro(preferenciasRepo),
+    GuardarTemaOscuro(preferenciasRepo),
+  );
+  await tema.cargar();
   LoginViewModel crearLogin() => LoginViewModel(IniciarSesion(authRepo));
   RegistroViewModel crearRegistro() =>
       RegistroViewModel(RegistrarUsuario(authRepo));
@@ -115,6 +129,7 @@ Future<void> main() async {
         usuario: usuario,
         alCerrarSesion: sesion.cerrarSesion,
         guardarDatos: guardarDatosCorporales,
+        tema: tema,
       ),
       admin: usuario.esAdmin
           ? PanelAdminPantalla(
@@ -134,24 +149,27 @@ Future<void> main() async {
   }
 
   runApp(
-    MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Gym Track',
-      theme: TemaGymTrack.claro,
-      darkTheme: TemaGymTrack.oscuro,
-      themeMode: ThemeMode.dark,
-      // La pantalla de rutina y el menú abren el plan con esta ruta.
-      routes: {
-        '/plan': (_) => PlanPantalla(
-              observarPlan: observarPlan,
-              guardarPlan: guardarPlan,
-            ),
-      },
-      home: PuertaSesion(
-        viewModel: sesion,
-        crearLogin: crearLogin,
-        crearRegistro: crearRegistro,
-        construirPrincipal: construirPrincipal,
+    ListenableBuilder(
+      listenable: tema,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Gym Track',
+        theme: TemaGymTrack.claro,
+        darkTheme: TemaGymTrack.oscuro,
+        themeMode: tema.oscuro ? ThemeMode.dark : ThemeMode.light,
+        // La pantalla de rutina y el menú abren el plan con esta ruta.
+        routes: {
+          '/plan': (_) => PlanPantalla(
+                observarPlan: observarPlan,
+                guardarPlan: guardarPlan,
+              ),
+        },
+        home: PuertaSesion(
+          viewModel: sesion,
+          crearLogin: crearLogin,
+          crearRegistro: crearRegistro,
+          construirPrincipal: construirPrincipal,
+        ),
       ),
     ),
   );
