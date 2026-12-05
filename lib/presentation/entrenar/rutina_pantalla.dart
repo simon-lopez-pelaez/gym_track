@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/use_cases/observar_ejercicios.dart';
+import '../../domain/use_cases/observar_entrenamientos.dart';
 import '../../domain/use_cases/observar_plan.dart';
+import '../../domain/use_cases/registrar_entrenamiento.dart';
 import '../tema/tema_gym_track.dart';
 import '../widgets/chips_gym_track.dart';
 import '../widgets/estados_remotos.dart';
@@ -13,10 +15,20 @@ class RutinaPantalla extends StatefulWidget {
     super.key,
     required this.observarEjercicios,
     required this.observarPlan,
+    this.observarEntrenamientos,
+    this.registrarEntrenamiento,
+    this.alConfigurarPlan,
   });
 
   final ObservarEjercicios observarEjercicios;
   final ObservarPlan observarPlan;
+
+  /// Si se envían, el botón guarda el entrenamiento y recuerda que ya se hizo.
+  final ObservarEntrenamientos? observarEntrenamientos;
+  final RegistrarEntrenamiento? registrarEntrenamiento;
+
+  /// Qué hacer al pulsar "Configurar plan". Si es null se usa la ruta '/plan'.
+  final VoidCallback? alConfigurarPlan;
 
   @override
   State<RutinaPantalla> createState() => _RutinaPantallaState();
@@ -26,6 +38,8 @@ class _RutinaPantallaState extends State<RutinaPantalla> {
   late final RutinaViewModel _viewModel = RutinaViewModel(
     observarEjercicios: widget.observarEjercicios,
     observarPlan: widget.observarPlan,
+    observarEntrenamientos: widget.observarEntrenamientos,
+    registrarEntrenamiento: widget.registrarEntrenamiento,
   );
 
   @override
@@ -34,9 +48,14 @@ class _RutinaPantallaState extends State<RutinaPantalla> {
     super.dispose();
   }
 
-  void _marcarCompletada() {
+  Future<void> _marcarCompletada() async {
+    final guardado = await _viewModel.marcarCompletada();
+    if (!mounted) return;
+    final mensaje = guardado
+        ? 'Entrenamiento completado'
+        : (_viewModel.errorAccion ?? 'No se pudo guardar el entrenamiento');
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Entrenamiento completado')),
+      SnackBar(content: Text(mensaje)),
     );
   }
 
@@ -57,7 +76,8 @@ class _RutinaPantallaState extends State<RutinaPantalla> {
                 icono: Icons.fitness_center,
                 mensaje: 'Configura tu plan semanal',
                 textoAccion: 'Configurar plan',
-                onAccion: () => Navigator.of(context).pushNamed('/plan'),
+                onAccion: widget.alConfigurarPlan ??
+                    () => Navigator.of(context).pushNamed('/plan'),
               );
             case EstadoRutina.descanso:
               return const EstadoVacio(
@@ -125,8 +145,14 @@ class _RutinaPantallaState extends State<RutinaPantalla> {
                         style: FilledButton.styleFrom(
                           backgroundColor: TemaGymTrack.exito(context),
                         ),
-                        onPressed: _marcarCompletada,
-                        child: const Text('Marcar como completada'),
+                        onPressed: _viewModel.puedeCompletar
+                            ? _marcarCompletada
+                            : null,
+                        child: Text(
+                          _viewModel.completadaHoy
+                              ? 'Completada hoy'
+                              : 'Marcar como completada',
+                        ),
                       ),
                     ),
                   ),

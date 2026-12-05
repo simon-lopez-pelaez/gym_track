@@ -1,122 +1,198 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'data/repositories/auth_repository_impl.dart';
+import 'data/repositories/clima_repository_impl.dart';
+import 'data/repositories/ejercicios_repository_impl.dart';
+import 'data/repositories/entrenadores_repository_impl.dart';
+import 'data/repositories/entrenamientos_repository_impl.dart';
+import 'data/repositories/membresia_repository_impl.dart';
+import 'data/repositories/ofertas_repository_impl.dart';
+import 'data/repositories/perfil_repository_impl.dart';
+import 'data/repositories/plan_repository_impl.dart';
+import 'data/repositories/preferencias_repository_impl.dart';
+import 'domain/entities/usuario.dart';
+import 'domain/use_cases/activar_premium.dart';
+import 'domain/use_cases/borrar_ejercicio.dart';
+import 'domain/use_cases/borrar_entrenador.dart';
+import 'domain/use_cases/borrar_oferta.dart';
+import 'domain/use_cases/cerrar_sesion.dart';
+import 'domain/use_cases/guardar_datos_corporales.dart';
+import 'domain/use_cases/guardar_ejercicio.dart';
+import 'domain/use_cases/guardar_entrenador.dart';
+import 'domain/use_cases/guardar_oferta.dart';
+import 'domain/use_cases/guardar_plan.dart';
+import 'domain/use_cases/guardar_tema_oscuro.dart';
+import 'domain/use_cases/iniciar_sesion.dart';
+import 'domain/use_cases/leer_tema_oscuro.dart';
+import 'domain/use_cases/obtener_clima.dart';
+import 'domain/use_cases/observar_ejercicios.dart';
+import 'domain/use_cases/observar_entrenadores.dart';
+import 'domain/use_cases/observar_entrenamientos.dart';
+import 'domain/use_cases/observar_ofertas.dart';
+import 'domain/use_cases/observar_plan.dart';
+import 'domain/use_cases/observar_sesion.dart';
+import 'domain/use_cases/registrar_entrenamiento.dart';
+import 'domain/use_cases/registrar_usuario.dart';
+import 'firebase_options.dart';
+import 'presentation/admin/admin_ejercicios_pantalla.dart';
+import 'presentation/admin/admin_entrenadores_pantalla.dart';
+import 'presentation/admin/admin_ofertas_pantalla.dart';
+import 'presentation/admin/panel_admin_pantalla.dart';
+import 'presentation/auth/puerta_sesion.dart';
+import 'presentation/auth/view_models/login_view_model.dart';
+import 'presentation/auth/view_models/registro_view_model.dart';
+import 'presentation/auth/view_models/sesion_view_model.dart';
+import 'presentation/entrenadores/entrenadores_pantalla.dart';
+import 'presentation/entrenar/rutina_pantalla.dart';
+import 'presentation/inicio/inicio_pantalla.dart';
+import 'presentation/inicio/principal_pantalla.dart';
+import 'presentation/perfil/perfil_pantalla.dart';
+import 'presentation/perfil/view_models/tema_view_model.dart';
+import 'presentation/plan/plan_pantalla.dart';
+import 'presentation/premium/hazte_premium_pantalla.dart';
+import 'presentation/premium/tienda_pantalla.dart';
+import 'presentation/tema/tema_gym_track.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
+  // 1. Herramientas externas
+  final auth = FirebaseAuth.instance;
+  final db = FirebaseFirestore.instance;
+  final clienteHttp = http.Client();
+  const almacenSeguro = FlutterSecureStorage();
+  final preferencias = SharedPreferencesAsync();
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+  // 2. Repositorios (reciben las herramientas)
+  final authRepo = AuthRepositoryImpl(auth, db, almacenSeguro);
+  final ejerciciosRepo = EjerciciosRepositoryImpl(db);
+  final planRepo = PlanRepositoryImpl(db, auth);
+  final entrenadoresRepo = EntrenadoresRepositoryImpl(db);
+  final entrenamientosRepo = EntrenamientosRepositoryImpl(db, auth);
+  final perfilRepo = PerfilRepositoryImpl(db, auth);
+  final membresiaRepo = MembresiaRepositoryImpl(db, auth);
+  final ofertasRepo = OfertasRepositoryImpl(db);
+  final climaRepo = ClimaRepositoryImpl(clienteHttp);
+  final preferenciasRepo = PreferenciasRepositoryImpl(preferencias);
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
+  // 3. Casos de uso (reciben los repositorios)
+  final observarEjercicios = ObservarEjercicios(ejerciciosRepo);
+  final guardarEjercicio = GuardarEjercicio(ejerciciosRepo);
+  final borrarEjercicio = BorrarEjercicio(ejerciciosRepo);
+  final observarPlan = ObservarPlan(planRepo);
+  final guardarPlan = GuardarPlan(planRepo);
+  final observarEntrenadores = ObservarEntrenadores(entrenadoresRepo);
+  final guardarEntrenador = GuardarEntrenador(entrenadoresRepo);
+  final borrarEntrenador = BorrarEntrenador(entrenadoresRepo);
+  final observarEntrenamientos = ObservarEntrenamientos(entrenamientosRepo);
+  final registrarEntrenamiento = RegistrarEntrenamiento(entrenamientosRepo);
+  final guardarDatosCorporales = GuardarDatosCorporales(perfilRepo);
+  final activarPremium = ActivarPremium(membresiaRepo);
+  final observarOfertas = ObservarOfertas(ofertasRepo);
+  final guardarOferta = GuardarOferta(ofertasRepo);
+  final borrarOferta = BorrarOferta(ofertasRepo);
+  final obtenerClima = ObtenerClima(climaRepo);
 
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
+  // 4. ViewModels de la app
+  final sesion = SesionViewModel(
+    ObservarSesion(authRepo),
+    CerrarSesion(authRepo),
+  );
+  final tema = TemaViewModel(
+    LeerTemaOscuro(preferenciasRepo),
+    GuardarTemaOscuro(preferenciasRepo),
+  );
+  await tema.cargar();
+  LoginViewModel crearLogin() => LoginViewModel(IniciarSesion(authRepo));
+  RegistroViewModel crearRegistro() =>
+      RegistroViewModel(RegistrarUsuario(authRepo));
 
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+  // 5. Pantallas
+  Widget construirPrincipal(Usuario usuario) {
+    return PrincipalPantalla(
+      inicio: InicioPantalla(
+        usuario: usuario,
+        obtenerClima: obtenerClima,
+        entrenadores: () => EntrenadoresPantalla(
+          observarEntrenadores: observarEntrenadores,
+          esPremium: usuario.premium,
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      entrenar: RutinaPantalla(
+        observarEjercicios: observarEjercicios,
+        observarPlan: observarPlan,
+        observarEntrenamientos: observarEntrenamientos,
+        registrarEntrenamiento: registrarEntrenamiento,
       ),
+      premium: TiendaPantalla(
+        observarOfertas: observarOfertas,
+        esPremium: usuario.premium,
+      ),
+      perfil: PerfilPantalla(
+        usuario: usuario,
+        alCerrarSesion: sesion.cerrarSesion,
+        guardarDatos: guardarDatosCorporales,
+        tema: tema,
+      ),
+      admin: usuario.esAdmin
+          ? PanelAdminPantalla(
+              ejercicios: () => AdminEjerciciosPantalla(
+                observarEjercicios: observarEjercicios,
+                guardarEjercicio: guardarEjercicio,
+                borrarEjercicio: borrarEjercicio,
+              ),
+              entrenadores: () => AdminEntrenadoresPantalla(
+                observarEntrenadores: observarEntrenadores,
+                guardarEntrenador: guardarEntrenador,
+                borrarEntrenador: borrarEntrenador,
+              ),
+              ofertas: () => AdminOfertasPantalla(
+                observarOfertas: observarOfertas,
+                guardarOferta: guardarOferta,
+                borrarOferta: borrarOferta,
+              ),
+            )
+          : null,
     );
   }
+
+  runApp(
+    ListenableBuilder(
+      listenable: tema,
+      builder: (context, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Gym Track',
+        theme: TemaGymTrack.claro,
+        darkTheme: TemaGymTrack.oscuro,
+        themeMode: tema.oscuro ? ThemeMode.dark : ThemeMode.light,
+        // Rutas que usan las pantallas de Simón y de Kevin.
+        routes: {
+          '/plan': (_) => PlanPantalla(
+                observarPlan: observarPlan,
+                guardarPlan: guardarPlan,
+              ),
+          '/hazte-premium': (_) => HaztePremiumPantalla(
+                activarPremium: activarPremium,
+              ),
+          '/entrenadores': (_) => EntrenadoresPantalla(
+                observarEntrenadores: observarEntrenadores,
+                esPremium: sesion.usuario?.premium ?? false,
+              ),
+        },
+        home: PuertaSesion(
+          viewModel: sesion,
+          crearLogin: crearLogin,
+          crearRegistro: crearRegistro,
+          construirPrincipal: construirPrincipal,
+        ),
+      ),
+    ),
+  );
 }
