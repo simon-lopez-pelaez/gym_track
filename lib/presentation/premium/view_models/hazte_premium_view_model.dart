@@ -1,45 +1,31 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../domain/failures/falla.dart';
 import '../../../domain/use_cases/activar_premium.dart';
 
+enum EstadoHazte { inicial, cargando, exito, error }
+
 class HaztePremiumViewModel extends ChangeNotifier {
-  HaztePremiumViewModel(this._activarPremium);
+  HaztePremiumViewModel({required ActivarPremium activarPremium})
+      : _activarPremium = activarPremium;
 
   final ActivarPremium _activarPremium;
+
+  EstadoHazte _estado = EstadoHazte.inicial;
   bool _cerrado = false;
 
-  static const String precioMensual = r'$29.900 COP / mes';
+  EstadoHazte get estado => _estado;
 
-  static const List<String> beneficios = [
-    'Entrenador personal',
-    'Plan de dieta personalizado',
-    'Descuento de hasta 70% en planes',
-    'Ofertas exclusivas',
-  ];
+  Future<void> suscribirme() async {
+    if (_estado == EstadoHazte.cargando) return;
+    _estado = EstadoHazte.cargando;
+    notifyListeners();
 
-  bool activando = false;
-  bool exito = false;
-  String? error;
-
-  /// Simula la suscripción: marca al usuario como premium.
-  Future<void> suscribir() async {
-    activando = true;
-    error = null;
-    _notificar();
     try {
       await _activarPremium();
-      exito = true;
-    } on Falla catch (e) {
-      error = e.codigo == 'permission-denied'
-          ? 'No tienes permiso para suscribirte'
-          : 'No se pudo completar la suscripción';
+      _estado = EstadoHazte.exito;
+    } catch (_) {
+      _estado = EstadoHazte.error;
     }
-    activando = false;
-    _notificar();
-  }
-
-  void _notificar() {
     if (!_cerrado) notifyListeners();
   }
 

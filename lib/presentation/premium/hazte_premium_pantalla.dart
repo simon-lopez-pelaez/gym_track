@@ -1,156 +1,173 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/use_cases/activar_premium.dart';
-import '../theme/colores_gym.dart';
+import '../tema/tema_gym_track.dart';
+import '../widgets/estados_remotos.dart';
 import 'view_models/hazte_premium_view_model.dart';
 
+/// Dorado premium de la especificación (oscuro y claro).
+Color _dorado(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF5B301)
+        : const Color(0xFFB98200);
+
+const _precioMensual = '\$29.900 / mes';
+
+const _beneficios = [
+  'Entrenador personal',
+  'Plan de dieta',
+  'Descuento de hasta 70% en planes',
+  'Ofertas exclusivas',
+];
+
 class HaztePremiumPantalla extends StatefulWidget {
-  const HaztePremiumPantalla({
-    super.key,
-    required this.activarPremium,
-    required this.esPremium,
-  });
+  const HaztePremiumPantalla({super.key, required this.activarPremium});
 
   final ActivarPremium activarPremium;
-
-  /// Si ya es premium se muestra "Ya eres Premium" en lugar del botón.
-  final bool esPremium;
 
   @override
   State<HaztePremiumPantalla> createState() => _HaztePremiumPantallaState();
 }
 
 class _HaztePremiumPantallaState extends State<HaztePremiumPantalla> {
-  late final HaztePremiumViewModel _vm =
-      HaztePremiumViewModel(widget.activarPremium);
+  late final HaztePremiumViewModel _viewModel =
+      HaztePremiumViewModel(activarPremium: widget.activarPremium);
 
   @override
   void dispose() {
-    _vm.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Premium')),
+      appBar: AppBar(title: const Text('Hazte Premium')),
       body: ListenableBuilder(
-        listenable: _vm,
+        listenable: _viewModel,
         builder: (context, _) {
-          if (widget.esPremium || _vm.exito) return _exito(context);
-          return _oferta(context);
+          switch (_viewModel.estado) {
+            case EstadoHazte.inicial:
+              return _Oferta(onSuscribirme: _viewModel.suscribirme);
+            case EstadoHazte.cargando:
+              return const EstadoCargando();
+            case EstadoHazte.error:
+              return EstadoError(
+                mensaje: 'No se pudo activar Premium',
+                onReintentar: _viewModel.suscribirme,
+              );
+            case EstadoHazte.exito:
+              return const _Exito();
+          }
         },
       ),
     );
   }
+}
 
-  Widget _cabecera(BuildContext context, String titulo, String subtitulo) {
-    final dorado = ColoresGym.premiumDe(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: dorado.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: dorado),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.workspace_premium, size: 56, color: dorado),
-          const SizedBox(height: 8),
-          Text(
-            titulo,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: dorado,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(subtitulo, style: Theme.of(context).textTheme.titleMedium),
-        ],
-      ),
-    );
-  }
+class _Oferta extends StatelessWidget {
+  const _Oferta({required this.onSuscribirme});
 
-  Widget _oferta(BuildContext context) {
+  final VoidCallback onSuscribirme;
+
+  @override
+  Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final dorado = ColoresGym.premiumDe(context);
+    final dorado = _dorado(context);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _cabecera(
-          context,
-          'Gym Track Premium',
-          HaztePremiumViewModel.precioMensual,
-        ),
-        const SizedBox(height: 16),
-        for (final beneficio in HaztePremiumViewModel.beneficios)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
+        Card(
+          color: dorado,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
               children: [
-                Icon(Icons.check_circle, color: ColoresGym.exitoDe(context)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(beneficio)),
+                const Icon(Icons.workspace_premium, size: 56, color: Colors.black),
+                const SizedBox(height: 8),
+                Text(
+                  'Gym Track Premium',
+                  style: tema.textTheme.titleLarge
+                      ?.copyWith(color: Colors.black),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  _precioMensual,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
               ],
             ),
           ),
-        if (_vm.error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              _vm.error!,
-              style: TextStyle(color: tema.colorScheme.error),
+        ),
+        const SizedBox(height: 16),
+        for (final beneficio in _beneficios)
+          ListTile(
+            leading: Icon(
+              Icons.check_circle,
+              color: TemaGymTrack.exito(context),
             ),
+            title: Text(beneficio),
           ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: dorado,
-            foregroundColor: Colors.black87,
+            foregroundColor: Colors.black,
           ),
-          onPressed: _vm.activando ? null : _vm.suscribir,
-          child: _vm.activando
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Suscribirme'),
+          onPressed: onSuscribirme,
+          child: const Text('Suscribirme'),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(
           'Simulación: no se hace ningún cobro',
           textAlign: TextAlign.center,
-          style: tema.textTheme.bodySmall,
+          style: tema.textTheme.bodySmall
+              ?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
       ],
     );
   }
+}
 
-  Widget _exito(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _cabecera(
-          context,
-          '¡Ya eres Premium!',
-          'Disfruta de tus beneficios',
-        ),
-        const SizedBox(height: 16),
-        for (final beneficio in HaztePremiumViewModel.beneficios)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
+class _Exito extends StatelessWidget {
+  const _Exito();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_circle, color: ColoresGym.exitoDe(context)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(beneficio)),
+                Icon(
+                  Icons.check_circle,
+                  size: 64,
+                  color: TemaGymTrack.exito(context),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '¡Ya eres Premium!',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Continuar'),
+                ),
               ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
